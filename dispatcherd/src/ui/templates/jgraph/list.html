@@ -1,0 +1,54 @@
+{% extends "../base.html" %}
+
+{% block title %}Jgraphs{% endblock %}
+
+{% block content %}
+    <h1>Jgraphs</h1>
+
+    <!-- TODO: Maybe this shouldn't exist without context -->
+    <!-- Otherwise, have to write this twice, one for the list of jgraphs in context? -->
+    <!-- Or maybe that's a query param filter that we can get for free, and context just points here? -->
+    <!-- TODO: Add filter bar -->
+    <!-- TODO: Add limit dropdown -->
+    <!-- TODO: Add order direction -->
+    <!-- TODO: Add load more at bottom if has more -->
+
+    <input type="search"
+           name="label"
+           value="{{ label_filter }}"
+           placeholder="Filter by label..."
+           hx-get="/jgraph/"
+           hx-trigger="input changed delay:300ms"
+           hx-target="#jgraph-table-body"
+           hx-select="#jgraph-table-body"
+           hx-swap="outerHTML"
+           hx-push-url="true">
+
+    <table class="table-hover">
+        <colgroup>
+          <col style="width: 15%">
+          <col style="width: 15%">
+          <col style="width: 10%">
+          <col style="width: 25%">
+          <col style="width: 10%">
+          <col style="width: 15%">
+          <col style="width: 10%">
+        </colgroup>
+        <thead class="bg-gray-50">
+            <tr>
+                <th scope="col">Label</th>
+                <th scope="col">Context</th>
+                <th scope="col">State</th>
+                <th scope="col">Progress</th>
+                <th scope="col">Priority</th>
+                <th scope="col">Created at</th>
+                <th scope="col">Actions</th>
+            </tr>
+        </thead>
+        <tbody id="jgraph-table-body">
+            {% for jgraph in jgraphs %}
+                {% include "jgraph/partials/row.html" %}
+            {% endfor %}
+        </tbody>
+    </table>
+{% endblock %}

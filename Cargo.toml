@@ -1,0 +1,13 @@
+[workspace]
+resolver = "3"
+members = ["dispatcher-cli", "dispatcherd", "jgraph", "worker"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2024"
+authors = ["Richard Moreland <richard@mappend.com>"]
+license = "MIT"
+
+[workspace.dependencies]
+dispatcherd = { path = "dispatcherd" }
+jgraph = { path = "jgraph" }

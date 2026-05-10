@@ -1,0 +1,49 @@
+{% extends "../base.html" %}
+
+{% block title %}Job: {{ job.label }}{% endblock %}
+
+{% block content %}
+<h1>Job: {{ job.label }}</h1>
+
+<article>
+  <dl class="details">
+    <dt>State</dt><dd><span class="badge badge-primary">{{ job.state }}</span></dd>
+    <dt>Context</dt><dd><a href="#">TODO</a></dd>
+    <dt>Jgraph</dt><dd><a href="/jgraph/{{ job.jgraph_id }}">TODO</a></dd>
+    <dt>Image</dt><dd><code>{{ job.image }}</code></dd>
+    <dt>Split</dt><dd><code>{{ job.split }}</code></dd>
+    <dt>Bin</dt><dd><code>{{ job.bin }}</code></dd>
+    <dt>Max memory</dt><dd><code>{{ job.max_memory_mb }} MiB</code></dd>
+    <dt>Max runtime</dt><dd><code>{{ job.max_runtime_m }} min</code></dd>
+    <dt>Reaps</dt><dd><code>{{ job.max_reaps - job.reaps_remaining }} / {{ job.max_reaps }}</code></dd>
+    <dt>Retries</dt><dd><code>{{ job.max_retries - job.retries_remaining }} / {{ job.max_retries }}</code></dd>
+    <dt>Created at</dt><dd><code>{{ job.created_at }}</code></dd>
+    <!-- TODO: Completed at -->
+    <!-- TODO: Link to parent job/child jobs -->
+    <!-- TODO: Link to predecessors / successors -->
+  </dl>
+</article>
+
+{% for attempt in attempts %}
+<article id="attempt-{{ attempt.attempt_id }}">
+  <header><strong>Attempt #{{ loop.index }}</strong></header>
+  <dl class="details">
+    <dt>ID</dt><dd><code>{{ attempt.attempt_id }}</code></dd>
+    <dt>Success</dt><dd><span class="badge badge-primary">{{ attempt.success }}</span></dd>
+    {% if let Some(stderr) = attempt.stderr_tail %}
+    <dt>Stderr preview</dt><dd><textarea class="input-sm" placeholder="Empty" rows="10" readonly>{{ stderr }}</textarea></dd>
+    {% endif %}
+    <dt>View output</dt><dd>
+    {% if let Some(path) = attempt.stdout_zst_path %}<a href="/job/{{ job.id }}/attempt/{{ attempt.attempt_id }}/stdout.txt">Stdout</a>{% else %}No stdout{% endif %}
+    /
+    {% if let Some(path) = attempt.stderr_zst_path %}<a href="/job/{{ job.id }}/attempt/{{ attempt.attempt_id }}/stderr.txt">Stderr</a>{% else %}No stderr{% endif %}
+    </dd>
+    <dt>Runtime</dt><dd><code>{{ attempt.runtime_ms }} ms</code></dd>
+    <dt>Peak memory</dt><dd><code>{{ attempt.memory_peak_bytes }} B</code></dd>
+    <dt>Worker</dt><dd><code>{{ attempt.worker_hostname | assigned_or("Unknown") }}</code></dd>
+    <dt>Started at</dt><dd><code>{{ attempt.started_at }}</code></dd>
+    <dt>Completed at</dt><dd><code>{{ attempt.completed_at }}</code></dd>
+  </dl>
+</article>
+{% endfor %}
+{% endblock %}

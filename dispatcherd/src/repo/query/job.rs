@@ -1,0 +1,48 @@
+use crate::repo::DbExt;
+use crate::{AppError, api};
+use deadpool_postgres::GenericClient;
+use tokio_postgres::Row;
+use uuid::Uuid;
+
+pub fn row_to_job(row: &Row) -> Result<api::object::Job, AppError> {
+    Ok(api::object::Job {
+        id: row.try_get("id")?,
+        jgraph_id: row.try_get("jgraph_id")?,
+        parent_job_id: row.try_get("parent_job_id")?,
+        state: row.try_get("state")?,
+        uid: row.try_get("uid")?,
+        label: row.try_get("label")?,
+        split: row.try_get("split")?,
+        bin: row.try_get("bin")?,
+        image: row.try_get("image")?,
+        max_memory_mb: row.try_get("max_memory_mb")?,
+        max_runtime_m: row.try_get("max_runtime_m")?,
+        next_max_memory_mb: row.try_get("next_max_memory_mb")?,
+        next_max_runtime_m: row.try_get("next_max_runtime_m")?,
+        max_reaps: row.try_get("max_reaps")?,
+        max_retries: row.try_get("max_retries")?,
+        reaps_remaining: row.try_get("reaps_remaining")?,
+        retries_remaining: row.try_get("retries_remaining")?,
+        last_runtime_ms: row.try_get("last_runtime_ms")?,
+        created_at: row.try_get("created_at")?,
+        completed_at: row.try_get("completed_at")?,
+    })
+}
+
+pub async fn get_job(
+    db: &impl GenericClient,
+    id: Uuid,
+) -> Result<Option<api::object::Job>, AppError> {
+    db.query_opt_cached(
+        "SELECT id, jgraph_id, parent_job_id, state, uid, label, split, bin, image,
+                max_memory_mb, max_runtime_m, next_max_memory_mb, next_max_runtime_m, max_reaps, max_retries,
+                reaps_remaining, retries_remaining, last_runtime_ms, created_at, completed_at
+           FROM job
+          WHERE id = $1",
+        &[&id],
+    )
+    .await?
+    .as_ref()
+    .map(row_to_job)
+    .transpose()
+}

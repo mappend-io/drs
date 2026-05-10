@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <title>{% block title %}{% endblock %}</title>
+    <link rel="stylesheet" href="/static/mu.slate.css" />
+    <link rel="stylesheet" href="/static/site.css" />
+    <script src="/static/htmx.min.js"></script>
+    {%- block head %}{%- endblock %}
+  </head>
+  <body>
+    <header class="container-fluid">
+      <nav>
+        <ul>
+          <li><strong>DRS</strong></li>
+        </ul>
+        <ul>
+          <li><a href="/">Dashboard</a></li>
+          <li><a href="/context/">Contexts</a></li>
+          <li><a href="/jgraph/">Jgraphs</a></li>
+          <li><a href="/job/ready">Ready jobs</a></li>
+          <li><a href="/job/failed">Failed jobs</a></li>
+          <li><a href="/worker/">Workers</a></li>
+        </ul>
+      </nav>
+    </header>
+    <main class="container-fluid">
+{%- block content %}{%- endblock %}
+    </main>
+  </body>
+</html>

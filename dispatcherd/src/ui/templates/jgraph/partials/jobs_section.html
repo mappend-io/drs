@@ -1,0 +1,41 @@
+<ul class="tabs" role="tablist">
+  {% for tab in tabs %}
+    <li>
+      <a href="#"
+         role="tab"
+         hx-get="/jgraph/{{ jgraph_id }}/part_jobs_table/{{ tab }}"
+         hx-target="#jobs-tabs"
+         hx-swap="innerHTML"
+         {% if *tab == active_tab %}
+         class="selected" aria-selected="true"
+         {% else %}
+         aria-selected="false"
+         {% endif %}>
+        {{ tab|capitalize }}
+      </a>
+    </li>
+  {% endfor %}
+</ul>
+
+<table id="jobs-table" class="striped">
+  <thead>
+    <tr>
+      <th>Label</th>
+      <th>Bin (Split?)</th>
+      <th>Max Resources</th>
+      <th>Reaps</th>
+      <th>Retries</th>
+    </tr>
+  </thead>
+  <tbody>
+    {% for job in jobs %}
+    <tr>
+      <td><a href="/job/{{ job.id }}">{{ job.label }}</a></td>
+      <td><code>{{ job.bin }}</code></td>
+      <td>{{ job.max_memory_mb}} MB / {{ job.max_runtime_m }} min</td>
+      <td>{{ job.reaps_used}} / {{ job.max_reaps }}</td>
+      <td>{{ job.retries_used }} / {{ job.max_retries }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>

@@ -1,0 +1,29 @@
+{% extends "../base.html" %}
+
+{% block title %}Jgraph: {{ jgraph.label }}{% endblock %}
+
+{% block content %}
+<h1>Jgraph: {{ jgraph.label }}</h1>
+
+<article>
+  <dl class="details">
+    <dt>State</dt><dd><span class="badge badge-primary">{{ jgraph.state }}</span> <small><a href="#">Pause</a></small> <small><a href="#">Stop</a></small></dd>
+    <dt>Context ID</dt><dd><a href="#">TODO</a></dd>
+    <dt>Priority</dt><dd><code>414</code> <small><a href="#">Change</a></small></dd>
+    <dt>Default image</dt><dd><code>{{ jgraph.defaults.image }}</code></dd>
+    <dt>Created at</dt><dd><code>{{ jgraph.created_at }}</code></dd>
+  </dl>
+  <footer>
+    <a class="btn btn-outline btn-spark" href="#">Destroy</a>
+  </footer>
+</article>
+
+<article>
+  <header><strong>Jobs</strong></header>
+  <div id="jobs-tabs"
+       hx-get="/jgraph/{{ jgraph.id }}/part_jobs_table/running"
+       hx-trigger="load"
+       hx-target="#jobs-tabs"
+       hx-swap="innerHTML" />
+</article>
+{% endblock %}

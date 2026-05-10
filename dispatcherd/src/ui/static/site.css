@@ -1,0 +1,102 @@
+dl.details {
+    display: grid;
+    grid-template-columns: max-content 1fr;
+    gap: 0 1.5rem; /* remove row gap — padding handles it now */
+    margin: 0;
+}
+
+dl.details dt,
+dl.details dd {
+    padding: calc(var(--mu-spacing) * 0.5) calc(var(--mu-spacing) * 0.75);
+    margin: 0;
+    border-bottom: 1px solid var(--mu-table-border-color);
+}
+
+dl.details dt {
+    color: var(--mu-muted-color);
+    font-size: 0.875rem;
+}
+
+dl.details dd {
+    font-weight: 500;
+}
+
+/* First row: no top border (matches pico table tbody first row) */
+dl.details dt:first-child,
+dl.details dd:nth-child(2) {
+    border-top: none;
+}
+
+/* To fade rows while they are being swapped */
+tr.htmx-swapping {
+    opacity: 0;
+    transition: opacity 500ms ease-out;
+}
+
+th.elide,
+td.elide {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.row-actions {
+    width: auto;
+    margin-bottom: 0;
+}
+
+.row-actions button svg {
+    width: 1em;
+    height: 1em;
+}
+
+.progress-cell {
+    display: flex;
+    align-items: center;
+    gap: 0.5em;
+}
+
+.progress-label {
+    white-space: nowrap;
+    font-size: 0.75em;
+    color: var(--pico-muted-color);
+    min-width: 5em;
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+    border-bottom: none !important;
+}
+
+.progress-bar {
+    flex: 1;
+    height: 0.5em;
+    border-radius: 0.25em;
+    background: var(--pico-muted-border-color, #e0e0e0);
+    overflow: hidden;
+}
+
+.progress-bar .progress-fill {
+    height: 100%;
+    border-radius: 0.25em;
+    transition: width 0.3s ease;
+}
+
+.progress-bar.succeeded .progress-fill {
+    width: 100% !important;
+    background: #2e7d32;
+}
+
+.progress-bar.failed {
+    background: #ef9a9a;
+}
+
+.progress-bar.failed .progress-fill {
+    background: #c62828;
+}
+
+.progress-bar.idle .progress-fill {
+    background: #aaaaff;
+}
+
+.progress-bar.running .progress-fill {
+    background: #1565c0;
+}

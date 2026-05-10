@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+
+{% block title %}Contexts{% endblock %}
+
+{%- block content %}
+<h1>Contexts</h1>
+<table class="table-auto">
+  <thead class="bg-gray-50">
+    <tr>
+      <th>Label</th>
+      <th>Jgraphs Total</th>
+      <th>Running</th>
+      <th>Succeeded</th>
+      <th>Failed</th>
+      <th>Created at</th>
+    </tr>
+  </thead>
+  <tbody>
+    {%- for context in contexts %}
+    <tr>
+      <td><a href="{{ context.id }}">{{ context.label }}</a></td>
+      <td><progress class="progress-success" value="75" max="100">75%</progress></td>
+      <td>35,881</td>
+      <td>40,049</td>
+      <td>9</td>
+      <td>{{ context.created_at }}</td>
+    </tr>
+    {%- endfor %}
+  </tbody>
+</table>
+{%- endblock %}

@@ -1,0 +1,40 @@
+{% extends "../base.html" %}
+
+{% block title %}Dashboard{% endblock %}
+
+{% block head %}
+{% endblock %}
+
+{% block content %}
+  <h1>Dashboard</h1>
+  <ul>
+      <li>Ready jobs: <span id="jobs-ready">-</span> (oldest: <span id="oldest-ready-job">-</span>)</li>
+      <li>Running jobs: <span id="jobs-running">-</span></li>
+      <li>Jobs completed/sec: <span id="job-throughput">-</span></li>
+      <li>Active workers: <span id="workers-active">-</span></li>
+  </ul>
+
+  <div hx-get="/snapshot.json"
+       hx-trigger="load, every 5s"
+       hx-swap="none"
+       hx-on:htmx:after:request="updateDashboard(JSON.parse(event.detail.ctx.text))">
+  </div>
+
+  <script>
+    function updateDashboard(snap) {
+      document.getElementById("jobs-ready").textContent = snap.jobs_ready.toLocaleString();
+      document.getElementById("oldest-ready-job").textContent = formatAge(snap.oldest_ready_job_age_secs);
+      document.getElementById("jobs-running").textContent = snap.jobs_running.toLocaleString();
+      document.getElementById("job-throughput").textContent = (snap.jobs_completed_rolling_60s / 60.0).toLocaleString(undefined, { maximumFractionDigits: 2 });
+      document.getElementById("workers-active").textContent = snap.workers_active.toLocaleString();
+    }
+
+    function formatAge(seconds) {
+      if (seconds == null) return "—";        // None / null from the API
+      if (seconds < 60)    return `${seconds.toFixed(1)}s`;
+      if (seconds < 3600)  return `${(seconds / 60).toFixed(1)}m`;
+      if (seconds < 86400) return `${(seconds / 3600).toFixed(1)}h`;
+      return `${(seconds / 86400).toFixed(1)}d`;
+    }
+  </script>
+{% endblock %}
