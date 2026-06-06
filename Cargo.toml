@@ -11,3 +11,6 @@ license = "MIT"
 [workspace.dependencies]
 dispatcherd = { path = "dispatcherd" }
 jgraph = { path = "jgraph" }
+
+[profile.release]
+strip = true
