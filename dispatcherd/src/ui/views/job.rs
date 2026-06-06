@@ -1,25 +1,25 @@
-use crate::repo::{self, DbExt};
+use crate::repo::DbExt;
 use crate::{AppError, api};
 use askama::Template;
 use chrono::{DateTime, Utc};
 use deadpool_postgres::GenericClient;
 use uuid::Uuid;
 
-struct ReadyJobRow {
-    job_id: Uuid,
-    jgraph_id: Uuid,
-    context_id: Option<Uuid>,
-    priority: i64,
-    queued_at: DateTime<Utc>,
-    image: String,
-    label: String,
-    bin: String,
-    split: bool,
-    max_memory_mb: i32,
-    max_runtime_m: i32,
-    attempt: i32,
-    jgraph_label: String,
-    context_label: Option<String>,
+pub struct ReadyJobRow {
+    pub job_id: Uuid,
+    pub jgraph_id: Uuid,
+    pub _context_id: Option<Uuid>,
+    pub priority: i64,
+    pub _queued_at: DateTime<Utc>,
+    pub _image: String,
+    pub label: String,
+    pub bin: String,
+    pub _split: bool,
+    pub max_memory_mb: i32,
+    pub _max_runtime_m: i32,
+    pub _attempt: i32,
+    pub jgraph_label: String,
+    pub context_label: Option<String>,
 }
 
 #[derive(Template)]
@@ -47,16 +47,16 @@ pub async fn ready_jobs(db: &impl GenericClient) -> Result<ReadyJobsView, AppErr
         job_id: row.try_get("job_id")?,
         jgraph_id: row.try_get("jgraph_id")?,
         max_memory_mb: row.try_get("max_memory_mb")?,
-        max_runtime_m: row.try_get("max_runtime_m")?,
-        image: row.try_get("image")?,
+        _max_runtime_m: row.try_get("max_runtime_m")?,
+        _image: row.try_get("image")?,
         bin: row.try_get("bin")?,
-        split: row.try_get("split")?,
+        _split: row.try_get("split")?,
         label: row.try_get("job_label")?,
-        attempt: 0, // TODO
+        _attempt: 0, // TODO
         priority: row.try_get("priority")?,
-        queued_at: row.try_get("queued_at")?,
+        _queued_at: row.try_get("queued_at")?,
         jgraph_label: row.try_get("jgraph_label")?,
-        context_id: row.try_get("context_id")?,
+        _context_id: row.try_get("context_id")?,
         context_label: row.try_get("context_label")?,
     }))
     .collect::<Result<Vec<_>, _>>()?;
@@ -64,25 +64,25 @@ pub async fn ready_jobs(db: &impl GenericClient) -> Result<ReadyJobsView, AppErr
     Ok(ReadyJobsView { ready_jobs })
 }
 
-struct FailedJobRow {
-    attempt_id: Uuid,
-    job_id: Uuid,
-    jgraph_id: Uuid,
-    context_id: Option<Uuid>,
-    failed_at: DateTime<Utc>,
-    label: String,
-    bin: String,
-    split: bool,
-    memory_peak_bytes: i64,
-    runtime_ms: i64,
-    failure_reason: Option<api::object::FailureReason>,
-    stdout_zst_path: Option<String>,
-    stderr_zst_path: Option<String>,
-    stderr_tail: Option<String>,
-    jgraph_label: String,
-    context_label: Option<String>,
-    worker_id: Option<Uuid>,
-    worker_hostname: Option<String>,
+pub struct FailedJobRow {
+    pub attempt_id: Uuid,
+    pub job_id: Uuid,
+    pub jgraph_id: Uuid,
+    pub _context_id: Option<Uuid>,
+    pub _failed_at: DateTime<Utc>,
+    pub label: String,
+    pub bin: String,
+    pub _split: bool,
+    pub memory_peak_bytes: i64,
+    pub runtime_ms: i64,
+    pub failure_reason: Option<api::object::FailureReason>,
+    pub _stdout_zst_path: Option<String>,
+    pub _stderr_zst_path: Option<String>,
+    pub _stderr_tail: Option<String>,
+    pub jgraph_label: String,
+    pub context_label: Option<String>,
+    pub _worker_id: Option<Uuid>,
+    pub worker_hostname: Option<String>,
 }
 
 impl FailedJobRow {
@@ -138,21 +138,21 @@ pub async fn failed_jobs(db: &impl GenericClient) -> Result<FailedJobsView, AppE
                 job_id: row.try_get("job_id")?,
                 jgraph_id: row.try_get("jgraph_id")?,
                 bin: row.try_get("bin")?,
-                split: row.try_get("split")?,
+                _split: row.try_get("split")?,
                 label: row.try_get("job_label")?,
                 jgraph_label: row.try_get("jgraph_label")?,
-                context_id: row.try_get("context_id")?,
+                _context_id: row.try_get("context_id")?,
                 context_label: row.try_get("context_label")?,
-                failed_at: row.try_get("completed_at")?,
+                _failed_at: row.try_get("completed_at")?,
                 failure_reason: row
                     .try_get::<_, Option<serde_json::Value>>("failure_reason")?
                     .and_then(|v| serde_json::from_value(v).ok()),
                 memory_peak_bytes: row.try_get("memory_peak_bytes")?,
                 runtime_ms: row.try_get("runtime_ms")?,
-                stdout_zst_path: row.try_get("stdout_zst_path")?,
-                stderr_zst_path: row.try_get("stderr_zst_path")?,
-                stderr_tail: row.try_get("stderr_tail")?,
-                worker_id: row.try_get("worker_id")?,
+                _stdout_zst_path: row.try_get("stdout_zst_path")?,
+                _stderr_zst_path: row.try_get("stderr_zst_path")?,
+                _stderr_tail: row.try_get("stderr_tail")?,
+                _worker_id: row.try_get("worker_id")?,
                 worker_hostname: row.try_get("worker_hostname")?,
             })
         })
@@ -166,11 +166,11 @@ pub struct JobAttemptDetailView {
     memory_peak_bytes: i64,
     runtime_ms: i64,
     success: bool,
-    failure_reason: Option<api::object::FailureReason>,
+    _failure_reason: Option<api::object::FailureReason>,
     stdout_zst_path: Option<String>,
     stderr_zst_path: Option<String>,
     stderr_tail: Option<String>,
-    worker_id: Option<Uuid>,
+    _worker_id: Option<Uuid>,
     worker_hostname: Option<String>,
     started_at: DateTime<Utc>,
     completed_at: DateTime<Utc>,
@@ -180,9 +180,9 @@ pub struct JobAttemptDetailView {
 #[template(path = "job/detail.html")]
 pub struct JobDetailView {
     job: api::object::Job,
-    jgraph_label: String,
-    context_id: Option<Uuid>,
-    context_label: Option<String>,
+    _jgraph_label: String,
+    _context_id: Option<Uuid>,
+    _context_label: Option<String>,
     attempts: Vec<JobAttemptDetailView>,
 }
 
@@ -222,7 +222,7 @@ pub async fn detail(db: &impl GenericClient, job_id: Uuid) -> Result<JobDetailVi
             Ok::<_, AppError>(JobAttemptDetailView {
                 attempt_id: row.try_get("id")?,
                 success: row.try_get("success")?,
-                failure_reason: row
+                _failure_reason: row
                     .try_get::<_, Option<serde_json::Value>>("failure_reason")?
                     .and_then(|v| serde_json::from_value(v).ok()),
                 memory_peak_bytes: row.try_get("memory_peak_bytes")?,
@@ -230,7 +230,7 @@ pub async fn detail(db: &impl GenericClient, job_id: Uuid) -> Result<JobDetailVi
                 stdout_zst_path: row.try_get("stdout_zst_path")?,
                 stderr_zst_path: row.try_get("stderr_zst_path")?,
                 stderr_tail: row.try_get("stderr_tail")?,
-                worker_id: row.try_get("worker_id")?,
+                _worker_id: row.try_get("worker_id")?,
                 worker_hostname: row.try_get("worker_hostname")?,
                 started_at: row.try_get("started_at")?,
                 completed_at: row.try_get("completed_at")?,
@@ -240,9 +240,9 @@ pub async fn detail(db: &impl GenericClient, job_id: Uuid) -> Result<JobDetailVi
 
     Ok(JobDetailView {
         job,
-        jgraph_label: job_row.try_get("jgraph_label")?,
-        context_id: job_row.try_get("context_id")?,
-        context_label: job_row.try_get("context_label")?,
+        _jgraph_label: job_row.try_get("jgraph_label")?,
+        _context_id: job_row.try_get("context_id")?,
+        _context_label: job_row.try_get("context_label")?,
         attempts,
     })
 }

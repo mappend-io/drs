@@ -503,19 +503,16 @@ async fn imds_spot_interruption_poller(shutdown_token: CancellationToken) {
         }
 
         // Ensure we have an IMDSv2 token
-        if imds_token.is_empty() {
-            if let Ok(resp) = client
+        if imds_token.is_empty()
+            && let Ok(resp) = client
                 .put("http://169.254.169.254/latest/api/token")
                 .header("X-aws-ec2-metadata-token-ttl-seconds", "21600")
                 .send()
                 .await
-            {
-                if resp.status().is_success() {
-                    if let Ok(t) = resp.text().await {
-                        imds_token = t;
-                    }
-                }
-            }
+            && resp.status().is_success()
+            && let Ok(t) = resp.text().await
+        {
+            imds_token = t;
         }
 
         if imds_token.is_empty() {

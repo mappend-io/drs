@@ -1,6 +1,5 @@
 use crate::AppError;
 use async_trait::async_trait;
-use aws_sdk_s3::primitives::ByteStream;
 use bytes::Bytes;
 
 #[async_trait]
