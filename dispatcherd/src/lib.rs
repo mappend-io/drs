@@ -43,6 +43,12 @@ pub fn create_pool(database_url: &str, max_connections: i32) -> Result<deadpool_
         let mut root_store = rustls::RootCertStore::empty();
         root_store.extend(webpki_roots::TLS_SERVER_ROOTS.iter().cloned());
 
+        // Add the RDS CA bundle
+        let aws_global_bundle = include_bytes!("../certs/global-bundle.pem");
+        let mut reader = std::io::BufReader::new(aws_global_bundle.as_slice());
+        let rds_certs = rustls_pemfile::certs(&mut reader).filter_map(|c| c.ok());
+        root_store.add_parsable_certificates(rds_certs);
+
         let config = ClientConfig::builder()
             .with_root_certificates(root_store)
             .with_no_client_auth();
