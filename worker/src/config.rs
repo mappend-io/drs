@@ -23,12 +23,12 @@ pub struct Config {
     pub worker_id: Option<Uuid>,
 
     /// Memory MB to reserve for host, we'll use the rest
-    #[arg(long, env = "MEM_MB_RESERVATION", default_value = "1024")]
-    pub mem_mb_reservation: usize,
+    #[arg(long, env = "MEM_MB_RESERVATION", default_value = "2048")]
+    pub mem_mb_reservation: i32,
 
     /// CPUs to reserve for the host, we'll use the rest
     #[arg(long, env = "CPU_RESERVATION", default_value = "1")]
-    pub cpu_reservation: usize,
+    pub cpu_reservation: i32,
 
     #[arg(long, env = "HEARTBEAT_INTERVAL", default_value = "60s", value_parser = parse_duration)]
     pub heartbeat_interval: std::time::Duration,

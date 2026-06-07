@@ -30,13 +30,13 @@ fn total_memory_mb() -> std::io::Result<u64> {
 }
 
 impl ResourcePool {
-    pub fn new() -> Result<Self> {
+    pub fn new(mem_mb_reservation: i32, cpu_reservation: i32) -> Result<Self> {
         let mut total_mem_mb = total_memory_mb()? as i32;
         let mut total_vcpu = std::thread::available_parallelism()?.get() as i32;
 
-        // TODO: accept reservations here, make sure not to go to/below 0
-        total_mem_mb -= 2048;
-        total_vcpu -= 2;
+        // TODO: make sure not to go to/below 0
+        total_mem_mb -= mem_mb_reservation;
+        total_vcpu -= cpu_reservation;
 
         Ok(ResourcePool {
             available_mem_mb: total_mem_mb,

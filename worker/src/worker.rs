@@ -36,7 +36,10 @@ impl Worker {
         let client = reqwest::ClientBuilder::new()
             .timeout(std::time::Duration::from_secs(30))
             .build()?;
-        let resources = Arc::new(Mutex::new(ResourcePool::new()?));
+        let resources = Arc::new(Mutex::new(ResourcePool::new(
+            config.mem_mb_reservation,
+            config.cpu_reservation,
+        )?));
 
         let worker_id = config.worker_id.unwrap_or(Uuid::now_v7());
         let hostname = sysinfo::System::host_name().unwrap_or_else(|| "unknown".into());
