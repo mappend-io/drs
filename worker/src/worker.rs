@@ -285,6 +285,8 @@ impl Worker {
             }
         }
 
+        self.running_jobs.cancel_all();
+
         if !tasks.is_empty() {
             info!("Waiting on outstanding jobs for {:?}...", shutdown_timeout);
         }
@@ -457,8 +459,9 @@ impl Worker {
         let exec = executor::PodmanExecutor {
             extra_args: self.config.podman_args.clone(),
         };
+        let cancel_for_run = cancel.clone();
         let mut res = exec
-            .run(&job, work_dir.path(), cancel)
+            .run(&job, work_dir.path(), cancel_for_run)
             .await
             .unwrap_or_else(|err| executor::ExecutionResult {
                 outcome: api::input::JobReturnOutcome::Failure(
@@ -496,6 +499,13 @@ impl Worker {
             actual_memory_b: res.max_mem_bytes_used,
             actual_runtime_ms: res.runtime_ms,
         };
+
+        if cancel.is_cancelled() {
+            // We were canceled, don't return the job. We're probably shutting
+            // down, maybe got a sigterm, don't treat that as the job's fault in
+            // terms of retries.
+            return Ok(());
+        }
 
         self.return_job(job.id, metadata, res.stdout, res.stderr, split_jgraph)
             .await?;

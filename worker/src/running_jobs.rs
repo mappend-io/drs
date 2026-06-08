@@ -39,6 +39,13 @@ impl RunningJobs {
             false
         }
     }
+
+    pub fn cancel_all(&self) {
+        let map = self.inner.lock().unwrap();
+        for token in map.values() {
+            token.cancel();
+        }
+    }
 }
 
 pub struct JobRegistration {
