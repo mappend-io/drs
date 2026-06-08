@@ -17,7 +17,7 @@ pub async fn take_ready_job(
             "SELECT job_id, jgraph_id, image, bin, split, max_memory_mb, max_runtime_m
                FROM ready_job
               WHERE max_memory_mb <= $1
-              ORDER BY priority DESC, queued_at ASC
+              ORDER BY priority DESC, jgraph_id ASC, queued_at ASC
               LIMIT 1
               FOR UPDATE SKIP LOCKED",
             &[&input.max_memory_mb],

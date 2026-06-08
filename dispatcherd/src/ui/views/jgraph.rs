@@ -227,7 +227,7 @@ pub async fn get_jgraphs_with_counts(
     db.query_cached(
         "SELECT * FROM ui_jgraph_table_rows
           WHERE ($1::text IS NULL OR label ILIKE $1)
-          ORDER BY created_at DESC, id DESC
+          ORDER BY priority DESC, id ASC
           LIMIT $2",
         &[&filter, &limit],
     )
