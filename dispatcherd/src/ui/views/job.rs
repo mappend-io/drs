@@ -73,8 +73,8 @@ pub struct FailedJobRow {
     pub label: String,
     pub bin: String,
     pub _split: bool,
-    pub memory_peak_bytes: i64,
-    pub runtime_ms: i64,
+    pub memory_peak_bytes: Option<i64>,
+    pub runtime_ms: Option<i64>,
     pub failure_reason: Option<api::object::FailureReason>,
     pub _stdout_zst_path: Option<String>,
     pub _stderr_zst_path: Option<String>,
@@ -163,8 +163,8 @@ pub async fn failed_jobs(db: &impl GenericClient) -> Result<FailedJobsView, AppE
 
 pub struct JobAttemptDetailView {
     attempt_id: Uuid,
-    memory_peak_bytes: i64,
-    runtime_ms: i64,
+    memory_peak_bytes: Option<i64>,
+    runtime_ms: Option<i64>,
     success: bool,
     _failure_reason: Option<api::object::FailureReason>,
     stdout_zst_path: Option<String>,

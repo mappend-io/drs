@@ -38,8 +38,8 @@
     /
     {% if let Some(path) = attempt.stderr_zst_path %}<a href="/job/{{ job.id }}/attempt/{{ attempt.attempt_id }}/stderr.txt">Stderr</a>{% else %}No stderr{% endif %}
     </dd>
-    <dt>Runtime</dt><dd><code>{{ attempt.runtime_ms }} ms</code></dd>
-    <dt>Peak memory</dt><dd><code>{{ attempt.memory_peak_bytes }} B</code></dd>
+    <dt>Runtime</dt><dd><code>{{ attempt.runtime_ms | assigned_or(0) }} ms</code></dd>
+    <dt>Peak memory</dt><dd><code>{{ attempt.memory_peak_bytes | assigned_or(0) }} B</code></dd>
     <dt>Worker</dt><dd><code>{{ attempt.worker_hostname | assigned_or("Unknown") }}</code></dd>
     <dt>Started at</dt><dd><code>{{ attempt.started_at }}</code></dd>
     <dt>Completed at</dt><dd><code>{{ attempt.completed_at }}</code></dd>

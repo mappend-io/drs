@@ -28,8 +28,8 @@
                 <th scope="row"><a href="{{ job.job_id }}#attempt-{{ job.attempt_id }}">{{ job.label }}</a></th>
                 <!-- TODO: Add split indicator -->
                 <td>{{ job.bin }}</td>
-                <td>{{ job.memory_peak_bytes}}B</td>
-                <td>{{ job.runtime_ms }}ms</td>
+                <td>{{ job.memory_peak_bytes | assigned_or(0) }}B</td>
+                <td>{{ job.runtime_ms | assigned_or(0) }}ms</td>
                 <td>{{ job.reason_excerpt() }}</td>
                 <td>{{ job.worker_hostname | assigned_or("Unknown") }}</td>
                 <!-- TODO: Link to the attempt itself, maybe /job_attempt/id -->
