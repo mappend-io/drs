@@ -1393,6 +1393,7 @@ dependencies = [
  "refinery",
  "rust-embed",
  "rustls 0.23.40",
+ "rustls-native-certs",
  "serde",
  "serde_json",
  "strum",

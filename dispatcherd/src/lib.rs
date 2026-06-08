@@ -41,7 +41,9 @@ pub fn create_pool(database_url: &str, max_connections: i32) -> Result<deadpool_
         use tokio_postgres_rustls::MakeRustlsConnect;
 
         let mut root_store = rustls::RootCertStore::empty();
-        root_store.extend(webpki_roots::TLS_SERVER_ROOTS.iter().cloned());
+        for cert in rustls_native_certs::load_native_certs().expect("Could not load native certs") {
+            let _ = root_store.add(cert);
+        }
 
         let config = ClientConfig::builder()
             .with_root_certificates(root_store)
