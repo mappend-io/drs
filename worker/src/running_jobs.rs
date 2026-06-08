@@ -15,6 +15,10 @@ impl RunningJobs {
         }
     }
 
+    pub fn count(&self) -> usize {
+        self.inner.lock().unwrap().len()
+    }
+
     pub fn insert(&self, id: Uuid, token: CancellationToken) {
         self.inner.lock().unwrap().insert(id, token);
     }

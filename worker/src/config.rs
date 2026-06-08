@@ -46,6 +46,12 @@ pub struct Config {
     /// Poll IMDS for EC2 Spot Interruption notices and shut down gracefully
     #[arg(long, env = "POLL_IMDS_SPOT_INTERRUPTION")]
     pub poll_imds_spot_interruption: bool,
+
+    #[arg(long, env = "COOLDOWN_INTERVAL", value_parser = parse_duration)]
+    pub cooldown_interval: Option<std::time::Duration>,
+
+    #[arg(long, env = "COOLDOWN_DURATION", default_value = "5m", value_parser = parse_duration)]
+    pub cooldown_duration: std::time::Duration,
 }
 
 impl Config {

@@ -6,6 +6,7 @@ use anyhow::{Context, Result, bail};
 use async_compression::tokio::bufread::{GzipDecoder, ZstdEncoder};
 use chrono::Utc;
 use dispatcherd::api;
+use rand::Rng;
 use reqwest::multipart::{Form, Part};
 use std::collections::HashMap;
 use std::path::Path;
@@ -110,6 +111,13 @@ impl Worker {
         let shutdown_timeout = std::time::Duration::from_secs(60);
         let shutdown_token = CancellationToken::new();
 
+        let mut next_cooldown_at = self.config.cooldown_interval.map(|interval| {
+            tokio::time::Instant::now()
+                + interval
+                + Duration::from_secs(rand::rng().random_range(0..interval.as_secs()))
+        });
+        let mut cooling_down_since: Option<tokio::time::Instant> = None;
+
         // Periodic worker heartbeat
         {
             let heartbeat_interval = self.config.heartbeat_interval;
@@ -187,6 +195,33 @@ impl Worker {
                 _ = shutdown_token.cancelled() => { break; }
                 _ = sleep(poll_interval) => {}
                 _ = self.job_completed_notify.notified() => poll_interval = self.config.initial_poll_interval
+            }
+
+            // Cooldown periodically stops taking work so memory frees up to let large jobs through
+            if let Some(cooldown_interval) = &self.config.cooldown_interval {
+                if let Some(since) = cooling_down_since {
+                    // We're in cooldown, check if all jobs completed or cooldown is over
+                    if self.running_jobs.count() == 0
+                        || since.elapsed() >= self.config.cooldown_duration
+                    {
+                        debug!("Cooldown ended after {:?}", since.elapsed());
+                        cooling_down_since = None;
+                        next_cooldown_at = Some(tokio::time::Instant::now() + *cooldown_interval);
+                    } else {
+                        // Still cooling down, skip taking
+                        continue;
+                    }
+                } else if let Some(next_cooldown_at) = next_cooldown_at
+                    && tokio::time::Instant::now() >= next_cooldown_at
+                    && self.running_jobs.count() > 0
+                {
+                    debug!(
+                        "Entering cooldown, {} jobs running",
+                        self.running_jobs.count()
+                    );
+                    cooling_down_since = Some(tokio::time::Instant::now());
+                    continue;
+                }
             }
 
             // Briefly lock the resource pool and get a clone of the current state
