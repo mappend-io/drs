@@ -140,6 +140,8 @@ pub async fn return_failed_job(
 
         metrics::counter!("jobs_retried_total").increment(1);
 
+        super::settle_jgraph_state(db, rjob.jgraph_id, &now).await?;
+
         // If we retried it, we're done: the jgraph won't transition
         return Ok(());
     }
