@@ -235,9 +235,6 @@ async fn graft_subgraph(
         .copied()
         .collect();
 
-    println!("Initial: {:?}", initial_jobs);
-    println!("Terminal: {:?}", terminal_jobs);
-
     // Discard the dependencies on the split job, those are now depending on the
     // terminal jobs of the subgraph
     db.execute_cached(
