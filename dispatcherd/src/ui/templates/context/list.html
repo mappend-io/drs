@@ -5,25 +5,39 @@
 {%- block content %}
 <h1>Contexts</h1>
 <table class="table-auto">
+<colgroup>
+    <col style="width: 30%">
+    <col style="width: 30%">
+    <col style="width: 10%">
+    <col style="width: 10%">
+    <col style="width: 10%">
+    <col style="width: 10%">
+</colgroup>
   <thead class="bg-gray-50">
     <tr>
-      <th>Label</th>
-      <th>Jgraphs Total</th>
-      <th>Running</th>
-      <th>Succeeded</th>
-      <th>Failed</th>
-      <th>Created at</th>
+      <th scope="col">Label</th>
+      <th scope="col">Progress</th>
+      <th scope="col">Paused</th>
+      <th scope="col">Running</th>
+      <th scope="col">Succeeded</th>
+      <th scope="col">Failed</th>
     </tr>
   </thead>
   <tbody>
     {%- for context in contexts %}
     <tr>
-      <td><a href="{{ context.id }}">{{ context.label }}</a></td>
-      <td><progress class="progress-success" value="75" max="100">75%</progress></td>
-      <td>35,881</td>
-      <td>40,049</td>
-      <td>9</td>
-      <td>{{ context.created_at }}</td>
+      <th scope="row"><a href="{{ context.id }}">{{ context.label }}</a></th>
+      <td>
+        <div class="progress-cell">
+            <div class="progress-bar running">
+                <div class="progress-fill" style="width: {{ context.percent() }}%"></div>
+            </div>
+        </div>
+      </td>
+      <td>{{ context.paused }}</td>
+      <td>{{ context.running }}</td>
+      <td>{{ context.succeeded }}</td>
+      <td>{{ context.failed }}</td>
     </tr>
     {%- endfor %}
   </tbody>
