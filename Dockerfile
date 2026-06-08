@@ -10,8 +10,8 @@ RUN curl -sSL https://truststore.pki.rds.amazonaws.com/global/global-bundle.pem 
     -o /usr/local/share/ca-certificates/rds-ca.crt \
     && update-ca-certificates
 
-COPY target/release/dispatcherd /usr/local/bin/dispatcherd
-COPY target/release/dispatcher-cli /usr/local/bin/dispatcher-cli
-COPY target/release/worker /usr/local/bin/worker
+COPY target/x86_64-unknown-linux-musl/release/dispatcherd /usr/local/bin/dispatcherd
+COPY target/x86_64-unknown-linux-musl/release/dispatcher-cli /usr/local/bin/dispatcher-cli
+COPY target/x86_64-unknown-linux-musl/release/worker /usr/local/bin/worker
 
 CMD ["dispatcherd"]
