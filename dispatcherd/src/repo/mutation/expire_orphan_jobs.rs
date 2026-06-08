@@ -78,7 +78,8 @@ pub async fn expire_orphan_jobs(
             .ok_or(AppError::Other("Could not find job for orphan".into()))?;
 
         // We'll encode this into jsonb on insert
-        let reason_json = serde_json::to_string(&api::object::FailureReason::Canceled)?;
+        let reason_json: serde_json::Value =
+            serde_json::to_value(&api::object::FailureReason::Canceled)?;
 
         // Record the failed attempt
         db.execute_cached(
