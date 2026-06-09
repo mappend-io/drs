@@ -1,6 +1,6 @@
 <tr id="jgraph-row-{{ jgraph.id }}">
     <th scope="row"><a href="{{ jgraph.id }}">{{ jgraph.label }}</a></th>
-    <td class="elide">
+    <td>
     {% match jgraph.context_id %}
     {% when Some with (cid) %}
         <a href="/context/{{ cid }}">{{ jgraph.context_label | assigned_or("Unnamed") }}</a>
@@ -29,8 +29,8 @@
             </small>
        </div>
     </td>
-    <td>{{ jgraph.priority }}</td>
-    <td class="elide">{{ jgraph.created_at.format("%Y-%m-%d %H:%M:%S UTC").to_string() }}</td>
+    <td><code>{{ jgraph.priority }}</code></td>
+    <td title="{{ jgraph.created_at | human_timestamp }}">{{ jgraph.created_at | time_ago }}</td>
     <td>
         <div role="group" class="row-actions">
             {% match jgraph.state %}

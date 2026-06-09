@@ -1,3 +1,4 @@
+use super::filters;
 use crate::repo::DbExt;
 use crate::{AppError, api};
 use askama::Template;
@@ -69,9 +70,9 @@ pub struct FailedJobRow {
     pub job_id: Uuid,
     pub jgraph_id: Uuid,
     pub _context_id: Option<Uuid>,
-    pub _failed_at: DateTime<Utc>,
+    pub failed_at: DateTime<Utc>,
     pub label: String,
-    pub bin: String,
+    pub _bin: String,
     pub _split: bool,
     pub memory_peak_bytes: Option<i64>,
     pub runtime_ms: Option<i64>,
@@ -137,13 +138,13 @@ pub async fn failed_jobs(db: &impl GenericClient) -> Result<FailedJobsView, AppE
                 attempt_id: row.try_get("id")?,
                 job_id: row.try_get("job_id")?,
                 jgraph_id: row.try_get("jgraph_id")?,
-                bin: row.try_get("bin")?,
+                _bin: row.try_get("bin")?,
                 _split: row.try_get("split")?,
                 label: row.try_get("job_label")?,
                 jgraph_label: row.try_get("jgraph_label")?,
                 _context_id: row.try_get("context_id")?,
                 context_label: row.try_get("context_label")?,
-                _failed_at: row.try_get("completed_at")?,
+                failed_at: row.try_get("completed_at")?,
                 failure_reason: row
                     .try_get::<_, Option<serde_json::Value>>("failure_reason")?
                     .and_then(|v| serde_json::from_value(v).ok()),

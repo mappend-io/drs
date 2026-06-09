@@ -10,12 +10,11 @@
             <tr>
                 <th scope="col">Context</th>
                 <th scope="col">Jgraph</th>
-                <th scope="col">Label</th>
-                <th scope="col">Bin (* = split)</th>
-                <th scope="col">Mem Used</th>
-                <th scope="col">Runtime</th>
+                <th scope="col" class="col-md">Label</th>
+                <th scope="col" class="col-sm">Mem Used</th>
+                <th scope="col" class="col-sm">Runtime</th>
                 <th scope="col">Reason</th>
-                <th scope="col">Worker</th>
+                <th scope="col" class="col-md">Worker</th>
                 <th scope="col">Failed at</th>
             </tr>
         </thead>
@@ -26,14 +25,11 @@
                 <td>{{ job.context_label | assigned_or("None")  }}</td>
                 <td><a href="/jgraph/{{ job.jgraph_id }}">{{ job.jgraph_label }}</a></td>
                 <th scope="row"><a href="{{ job.job_id }}#attempt-{{ job.attempt_id }}">{{ job.label }}</a></th>
-                <!-- TODO: Add split indicator -->
-                <td>{{ job.bin }}</td>
-                <td>{{ job.memory_peak_bytes | assigned_or(0) }}B</td>
-                <td>{{ job.runtime_ms | assigned_or(0) }}ms</td>
+                <td><code>{{ job.memory_peak_bytes.unwrap_or(0) | human_bytes }}</code></td>
+                <td><code>{{ job.runtime_ms.unwrap_or(0) | human_duration_ms }}</code></td>
                 <td>{{ job.reason_excerpt() }}</td>
-                <td>{{ job.worker_hostname | assigned_or("Unknown") }}</td>
-                <!-- TODO: Link to the attempt itself, maybe /job_attempt/id -->
-                <td>Failed at</td>
+                <td><code>{{ job.worker_hostname | assigned_or("Unknown") }}</code></td>
+                <td title="{{ job.failed_at | human_timestamp }}">{{ job.failed_at | time_ago }}</td>
             </tr>
             {% endfor %}
         </tbody>

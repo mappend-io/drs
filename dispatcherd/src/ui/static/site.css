@@ -33,11 +33,36 @@ tr.htmx-swapping {
     transition: opacity 500ms ease-out;
 }
 
-th.elide,
-td.elide {
+table {
+    table-layout: fixed;
+    width: 100%;
+}
+
+td,
+th {
+    white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-    white-space: nowrap;
+}
+
+.col-xs {
+    width: 5%;
+}
+
+.col-sm {
+    width: 10%;
+}
+
+.col-md {
+    width: 15%;
+}
+
+.col-lg {
+    width: 25%;
+}
+
+.col-xl {
+    width: 35%;
 }
 
 .row-actions {
