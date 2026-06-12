@@ -3,8 +3,6 @@
 {% block title %}Jgraphs{% endblock %}
 
 {% block content %}
-    <h1>Jgraphs</h1>
-
     <!-- TODO: Maybe this shouldn't exist without context -->
     <!-- Otherwise, have to write this twice, one for the list of jgraphs in context? -->
     <!-- Or maybe that's a query param filter that we can get for free, and context just points here? -->
@@ -12,33 +10,121 @@
     <!-- TODO: Add order direction -->
     <!-- TODO: Add load more at bottom if has more -->
 
-    <input type="search"
-           name="label"
-           value="{{ label_filter }}"
-           placeholder="Filter by label..."
-           hx-get="/jgraph/"
-           hx-trigger="input changed delay:300ms"
-           hx-target="#jgraph-table-body"
-           hx-select="#jgraph-table-body"
-           hx-swap="outerHTML"
-           hx-push-url="true">
+<div class="pb-5 sm:flex sm:items-center sm:justify-between">
+  <h1 class="text-2xl/7 font-bold text-gray-900 sm:truncate sm:text-3xl sm:tracking-tight">Jgraphs</h1>
+  <div class="mt-3 flex sm:mt-0 sm:ml-4 gap-3">
+    <div class="grid grow grid-cols-1 focus-within:relative">
+      <input id="query"
+             type="text"
+             name="label"
+             value="{{ label_filter }}"
+             placeholder="Filter jgraphs"
+             aria-label="Filter jgraphs"
+             class="col-start-1 row-start-1 block w-full rounded-md bg-white py-1.5 pr-3 pl-10 text-base text-gray-900 outline-1 -outline-offset-1 outline-gray-300 placeholder:text-gray-400 focus:outline-2 focus:-outline-offset-2 focus:outline-indigo-600 sm:pl-9 sm:text-sm/6"
+             hx-get="/jgraph/"
+             hx-trigger="input changed delay:300ms"
+             hx-target="#jgraph-table-body"
+             hx-select="#jgraph-table-body"
+             hx-swap="outerHTML"
+             hx-push-url="true" />
+      <svg viewBox="0 0 16 16" fill="currentColor" data-slot="icon" aria-hidden="true" class="pointer-events-none col-start-1 row-start-1 ml-3 size-5 self-center text-gray-400 sm:size-4">
+        <path d="M9.965 11.026a5 5 0 1 1 1.06-1.06l2.755 2.754a.75.75 0 1 1-1.06 1.06l-2.755-2.754ZM10.5 7a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0Z" clip-rule="evenodd" fill-rule="evenodd" />
+      </svg>
+    </div>
+    <button-group>
+      <button aria-current="true">All</button>
+      <button>Active</button>
+      <button>Succeeded</button>
+      <button>Failed</button>
+    </button-group>
+    <button-group>
+      <button>
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor" class="size-4">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0 3.181 3.183a8.25 8.25 0 0 0 13.803-3.7M4.031 9.865a8.25 8.25 0 0 1 13.803-3.7l3.181 3.182m0-4.991v4.99" />
+        </svg>
+      </button>
+    </button-group>
+  </div>
+</div>
 
-    <table class="table-hover">
-        <thead class="bg-gray-50">
-            <tr>
-                <th scope="col" class="col-md">Label</th>
-                <th scope="col" class="col-md">Context</th>
-                <th scope="col" class="col-sm">State</th>
-                <th scope="col" class="col-lg">Progress</th>
-                <th scope="col" class="col-xs">Priority</th>
-                <th scope="col" class="col-sm">Created at</th>
-                <th scope="col" class="col-xs">Actions</th>
-            </tr>
+<div class="mt-8 flow-root">
+  <div class="-mx-4 -my-2 overflow-x-auto sm:-mx-6 lg:-mx-8">
+    <div class="inline-block min-w-full py-2 align-middle sm:px-6 lg:px-8">
+      <table class="relative min-w-full divide-y divide-gray-300 table-fixed">
+        <thead>
+          <tr>
+            <th scope="col" class="w-2/12">Label</th>
+            <th scope="col" class="w-2/12">Context</th>
+            <th scope="col" class="w-5">State</th>
+            <th scope="col">Progress</th>
+            <th scope="col" class="w-5">Priority</th>
+            <th scope="col" class="w-5"><span class="sr-only">Actions</span></th>
+          </tr>
         </thead>
-        <tbody id="jgraph-table-body">
-            {% for jgraph in jgraphs %}
-                {% include "jgraph/partials/row.html" %}
-            {% endfor %}
+        <tbody class="divide-y divide-gray-200" id="jgraph-table-body">
+          {% for jgraph in jgraphs %}
+          <tr class="cursor-pointer hover:bg-gray-50" onclick="window.location='/jgraph/{{ jgraph.id }}'">
+            <td class="text-gray-900">
+              <a href="/jgraph/{{ jgraph.id }}">{{ jgraph.label }}</a>
+            </td>
+            <td>
+                {% match jgraph.context_id %}
+                {% when Some with (cid) %}
+                    <a href="/context/{{ cid }}">{{ jgraph.context_label | assigned_or("Unnamed") }}</a>
+                {% when None %}
+                    None
+                {% endmatch %}
+            </td>
+            <td>
+              <span class="inline-flex items-center gap-x-1.5 rounded-md px-2 py-1 text-xs font-medium text-gray-900 inset-ring inset-ring-gray-200">
+                <svg viewBox="0 0 6 6" aria-hidden="true" class="size-1.5 fill-green-500">
+                  <circle r="3" cx="3" cy="3" />
+                </svg>
+                {{ jgraph.state }}
+              </span>
+            </td>
+            <td>
+              <div>
+                <div aria-hidden="true">
+                  <div class="overflow-hidden rounded-full bg-green-50">
+                    <div style="width: {{ jgraph.progress().percent }}%" class="h-2 rounded-full bg-green-700"></div>
+                  </div>
+                </div>
+              </div>
+            </td>
+            <td>{{ jgraph.priority }}</td>
+            <td>
+              <span class="isolate inline-flex rounded-md shadow-xs">
+                <button-group>
+                  <button disabled>
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="size-4">
+                      <path fill-rule="evenodd" d="M4.5 5.653c0-1.427 1.529-2.33 2.779-1.643l11.54 6.347c1.295.712 1.295 2.573 0 3.286L7.28 19.99c-1.25.687-2.779-.217-2.779-1.643V5.653Z" clip-rule="evenodd" />
+                    </svg>
+                  </button>
+                  <button disabled>
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="size-4">
+                      <path fill-rule="evenodd" d="M6.75 5.25a.75.75 0 0 1 .75-.75H9a.75.75 0 0 1 .75.75v13.5a.75.75 0 0 1-.75.75H7.5a.75.75 0 0 1-.75-.75V5.25Zm7.5 0A.75.75 0 0 1 15 4.5h1.5a.75.75 0 0 1 .75.75v13.5a.75.75 0 0 1-.75.75H15a.75.75 0 0 1-.75-.75V5.25Z" clip-rule="evenodd" />
+                    </svg>
+                  </button>
+                  <button disabled>
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="size-4">
+                      <path fill-rule="evenodd" d="M4.5 7.5a3 3 0 0 1 3-3h9a3 3 0 0 1 3 3v9a3 3 0 0 1-3 3h-9a3 3 0 0 1-3-3v-9Z" clip-rule="evenodd" />
+                    </svg>
+                  </button>
+                  <button>
+                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="size-4">
+                      <path fill-rule="evenodd" d="M16.5 4.478v.227a48.816 48.816 0 0 1 3.878.512.75.75 0 1 1-.256 1.478l-.209-.035-1.005 13.07a3 3 0 0 1-2.991 2.77H8.084a3 3 0 0 1-2.991-2.77L4.087 6.66l-.209.035a.75.75 0 0 1-.256-1.478A48.567 48.567 0 0 1 7.5 4.705v-.227c0-1.564 1.213-2.9 2.816-2.951a52.662 52.662 0 0 1 3.369 0c1.603.051 2.815 1.387 2.815 2.951Zm-6.136-1.452a51.196 51.196 0 0 1 3.273 0C14.39 3.05 15 3.684 15 4.478v.113a49.488 49.488 0 0 0-6 0v-.113c0-.794.609-1.428 1.364-1.452Zm-.355 5.945a.75.75 0 1 0-1.5.058l.347 9a.75.75 0 1 0 1.499-.058l-.346-9Zm5.48.058a.75.75 0 1 0-1.498-.058l-.347 9a.75.75 0 0 0 1.5.058l.345-9Z" clip-rule="evenodd" />
+                    </svg>
+                  </button>
+                </button-group>
+              </span>
+            </td>
+          </tr>
+          {% endfor %}
         </tbody>
-    </table>
+      </table>
+    </div>
+  </div>
+</div>
+
 {% endblock %}

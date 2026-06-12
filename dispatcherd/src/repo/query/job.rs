@@ -46,3 +46,22 @@ pub async fn get_job(
     .map(row_to_job)
     .transpose()
 }
+
+pub async fn get_jobs_for_jgraph(
+    db: &impl GenericClient,
+    id: Uuid,
+) -> Result<Vec<api::object::Job>, AppError> {
+    db.query_cached(
+        "SELECT id, jgraph_id, parent_job_id, state, uid, label, split, bin, image,
+                max_memory_mb, max_runtime_m, next_max_memory_mb, next_max_runtime_m, max_reaps, max_retries,
+                reaps_remaining, retries_remaining, last_runtime_ms, created_at, completed_at
+           FROM job
+          WHERE jgraph_id = $1
+          ORDER BY id ASC",
+        &[&id],
+    )
+    .await?
+    .iter()
+    .map(row_to_job)
+    .collect::<Result<Vec<_>, _>>()
+}

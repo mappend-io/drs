@@ -32,6 +32,13 @@ jobs:
 
       - uses: Swatinem/rust-cache@v2
 
+      - name: Download standalone Tailwind CLI
+        run: |
+          curl -sLO https://github.com/tailwindlabs/tailwindcss/releases/download/v4.3.0/tailwindcss-linux-x64
+          mv tailwindcss-linux-x64 tailwindcss
+          chmod +x tailwindcss
+          echo "$PWD" >> $GITHUB_PATH
+
       - run: cargo build --release --target x86_64-unknown-linux-musl
 
       - name: Log in to GHCR

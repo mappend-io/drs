@@ -151,3 +151,20 @@ pub struct JobAttempt {
     pub stderr_zst_path: Option<String>,
     pub stderr_tail: Option<String>,
 }
+
+#[derive(Clone, Debug, Deserialize, Serialize)]
+pub struct Worker {
+    pub id: Uuid,
+    pub ephemeral: bool,
+    pub hostname: Option<String>,
+    pub os_version: Option<String>,
+    pub cpu_total: Option<i64>,
+    pub memory_total_b: Option<i64>,
+    pub swap_total_b: Option<i64>,
+    pub cpu_used_pct: Option<f32>,
+    pub memory_used_b: Option<i64>,
+    pub swap_used_b: Option<i64>,
+    pub started_at: DateTime<Utc>,
+    pub first_heartbeat_at: DateTime<Utc>,
+    pub last_heartbeat_at: DateTime<Utc>,
+}

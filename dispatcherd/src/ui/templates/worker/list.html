@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+
+{% block title %}Workers{% endblock %}
+
+{%- block content %}
+<div class="pb-5 sm:flex sm:items-center sm:justify-between">
+  <h1 class="text-2xl/7 font-bold text-gray-900 sm:truncate sm:text-3xl sm:tracking-tight">Workers <span class="text-gray-400">({{ workers.len() }})</span></h1>
+</div>
+
+<div class="mt-8 flow-root">
+  <div class="-mx-4 -my-2 overflow-x-auto sm:-mx-6 lg:-mx-8">
+    <div class="inline-block min-w-full py-2 align-middle sm:px-6 lg:px-8">
+      <table class="relative min-w-full divide-y divide-gray-300 table-fixed">
+        <thead>
+          <tr>
+            <th scope="col" class="py-3.5">Hostname</th>
+            <th scope="col" class="w-1/8">OS</th>
+            <th scope="col" class="w-1/8">vCPUs</th>
+            <th scope="col" class="w-1/8">CPU used</th>
+            <th scope="col" class="w-1/8">Memory</th>
+            <th scope="col" class="w-1/8">Swap</th>
+          </tr>
+        </thead>
+        <tbody class="divide-y divide-gray-200">
+          {%- for worker in workers %}
+          <tr>
+            <td class="font-semibold text-gray-900">{{ worker.hostname | assigned_or("-") }}</td>
+            <td>{{ worker.os_version | assigned_or("-") }}</td>
+            <td>{{ worker.cpu_total | assigned_or("-") }}</td>
+            <td>{{ (worker.cpu_used_pct.unwrap_or(0.0) * 100.0).round() }}%</td>
+            <td>{{ worker.memory_used_b.unwrap_or(0) | human_bytes }} / {{ worker.memory_total_b.unwrap_or(0) | human_bytes }}</td>
+            <td>{{ worker.swap_used_b.unwrap_or(0) | human_bytes }} / {{ worker.swap_total_b.unwrap_or(0) | human_bytes }}</td>
+          </tr>
+          {%- endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{%- endblock %}

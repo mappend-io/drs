@@ -1,38 +1,32 @@
-{% extends "../base.html" %}
+<h1>Ready jobs</h1>
 
-{% block title %}Ready jobs{% endblock %}
-
-{% block content %}
-    <h1>Ready jobs</h1>
-
-    <table class="table-hover">
-        <thead class="bg-gray-50">
-            <tr>
-                <th scope="col">Context</th>
-                <th scope="col">Jgraph</th>
-                <th scope="col">Label</th>
-                <th scope="col">Bin (* = split)</th>
-                <th scope="col">Priority</th>
-                <th scope="col">Max Mem</th>
-                <th scope="col">Attempt</th>
-                <th scope="col">Age</th>
-            </tr>
-        </thead>
-        <tbody id="ready-jobs-table-body">
-            {% for job in ready_jobs %}
-            <tr>
-                <!-- TODO: Link to context -->
-                <td>{{ job.context_label | assigned_or("None")  }}</td>
-                <td><a href="/jgraph/{{ job.jgraph_id }}">{{ job.jgraph_label }}</a></td>
-                <th scope="row"><a href="{{ job.job_id }}">{{ job.label }}</a></th>
-                <!-- TODO: Add split indicator -->
-                <td>{{ job.bin }}</td>
-                <td>{{ job.priority }}</td>
-                <td>{{ job.max_memory_mb }}MiB</td>
-                <td>TODO</td>
-                <td>TODO</td>
-            </tr>
-            {% endfor %}
-        </tbody>
-    </table>
-{% endblock %}
+<table class="table-hover">
+  <thead class="bg-gray-50">
+    <tr>
+      <th scope="col">Context</th>
+      <th scope="col">Jgraph</th>
+      <th scope="col">Label</th>
+      <th scope="col">Bin (* = split)</th>
+      <th scope="col">Priority</th>
+      <th scope="col">Max Mem</th>
+      <th scope="col">Attempt</th>
+      <th scope="col">Age</th>
+    </tr>
+  </thead>
+  <tbody id="ready-jobs-table-body">
+    {% for job in ready_jobs %}
+    <tr>
+      <!-- TODO: Link to context -->
+      <td>{{ job.context_label | assigned_or("None")  }}</td>
+      <td><a href="/jgraph/{{ job.jgraph_id }}">{{ job.jgraph_label }}</a></td>
+      <th scope="row"><a href="{{ job.job_id }}">{{ job.label }}</a></th>
+      <!-- TODO: Add split indicator -->
+      <td>{{ job.bin }}</td>
+      <td>{{ job.priority }}</td>
+      <td>{{ job.max_memory_mb }}MiB</td>
+      <td>TODO</td>
+      <td>TODO</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>

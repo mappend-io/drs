@@ -1,37 +1,55 @@
-{% extends "../base.html" %}
-
-{% block title %}Failed jobs{% endblock %}
-
-{% block content %}
-    <h1>Failed jobs</h1>
-
-    <table class="table-hover">
-        <thead class="bg-gray-50">
-            <tr>
-                <th scope="col">Context</th>
-                <th scope="col">Jgraph</th>
-                <th scope="col" class="col-md">Label</th>
-                <th scope="col" class="col-sm">Mem Used</th>
-                <th scope="col" class="col-sm">Runtime</th>
-                <th scope="col">Reason</th>
-                <th scope="col" class="col-md">Worker</th>
-                <th scope="col">Failed at</th>
-            </tr>
+<div class="mt-8 flow-root">
+  <div class="-mx-4 -my-2 overflow-x-auto sm:-mx-6 lg:-mx-8">
+    <div class="inline-block min-w-full py-2 align-middle sm:px-6 lg:px-8">
+      <table class="relative min-w-full divide-y divide-gray-300">
+        <thead>
+          <tr>
+            <th scope="col">Job</th>
+            <th scope="col" class="w-80">Reason</th>
+            <th scope="col" class="w-60">Resources</th>
+            <th scope="col" class="w-40">Failed at</th>
+          </tr>
         </thead>
-        <tbody id="failed-jobs-table-body">
-            {% for job in failed_jobs %}
-            <tr>
-                <!-- TODO: Link to context -->
-                <td>{{ job.context_label | assigned_or("None")  }}</td>
-                <td><a href="/jgraph/{{ job.jgraph_id }}">{{ job.jgraph_label }}</a></td>
-                <th scope="row"><a href="{{ job.job_id }}#attempt-{{ job.attempt_id }}">{{ job.label }}</a></th>
-                <td><code>{{ job.memory_peak_bytes.unwrap_or(0) | human_bytes }}</code></td>
-                <td><code>{{ job.runtime_ms.unwrap_or(0) | human_duration_ms }}</code></td>
-                <td>{{ job.reason_excerpt() }}</td>
-                <td><code>{{ job.worker_hostname | assigned_or("Unknown") }}</code></td>
-                <td title="{{ job.failed_at | human_timestamp }}">{{ job.failed_at | time_ago }}</td>
-            </tr>
-            {% endfor %}
+        <tbody class="divide-y divide-gray-200 bg-white">
+          {% for job in failed_jobs %}
+          <tr class="cursor-pointer hover:bg-gray-50" onclick="window.location='/job/{{ job.job_id }}#attempt-{{ job.attempt_id }}'">
+            <td>
+              <div class="flex items-center">
+                <div>
+                  <div class="font-medium text-gray-900"><a href="/job/{{ job.job_id }}#attempt-{{ job.attempt_id }}'">{{ job.label }}</a></div>
+                  <div class="mt-1 text-gray-500">{{ job.context_label | assigned_or("None") }} / {{ job.jgraph_label }}</div>
+                </div>
+              </div>
+            </td>
+            <td>
+              {% match job.reason_excerpt().as_str() %}
+              {% when "Canceled" %}
+              <span class="inline-flex items-center gap-x-1.5 rounded-md bg-gray-100 px-2 py-1 text-xs font-medium text-gray-700">
+                <svg viewBox="0 0 6 6" aria-hidden="true" class="size-1.5 fill-gray-500"><circle r="3" cx="3" cy="3" /></svg>
+                {{ job.reason_excerpt() }}
+              </span>
+              {% when "Memory exceeded" %}
+              <span class="inline-flex items-center gap-x-1.5 rounded-md bg-violet-100 px-2 py-1 text-xs font-medium text-violet-700">
+                <svg viewBox="0 0 6 6" aria-hidden="true" class="size-1.5 fill-violet-500"><circle r="3" cx="3" cy="3" /></svg>
+                {{ job.reason_excerpt() }}
+              </span>
+              {% else %}
+              <span class="inline-flex items-center gap-x-1.5 rounded-md bg-red-100 px-2 py-1 text-xs font-medium text-red-700">
+                <svg viewBox="0 0 6 6" aria-hidden="true" class="size-1.5 fill-red-500"><circle r="3" cx="3" cy="3" /></svg>
+                {{ job.reason_excerpt() }}
+              </span>
+              {% endmatch %}
+              <div class="mt-1 text-gray-500">{{ job.worker_hostname | assigned_or("-") }}</div>
+            </td>
+            <td>
+              <div class="text-gray-900"><span class="text-gray-500">Memory:</span> {{ job.memory_peak_bytes.unwrap_or(0) | human_bytes }}</div>
+              <div class="mt-1 text-gray-900"><span class="text-gray-500">Runtime:</span> {{ job.runtime_ms.unwrap_or(0) | human_duration_ms }}</div>
+            </td>
+            <td>{{ job.failed_at | human_timestamp }}</td>
+          </tr>
+          {% endfor %}
         </tbody>
-    </table>
-{% endblock %}
+      </table>
+    </div>
+  </div>
+</div>

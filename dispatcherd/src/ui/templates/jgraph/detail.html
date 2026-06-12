@@ -1,29 +1,120 @@
 {% extends "../base.html" %}
 
+{% macro job_row(job) %}
+  <tr class="cursor-pointer hover:bg-gray-50 border-t border-gray-300" onclick="window.location='/job/{{ job.id }}'">
+    <td class="text-gray-900">
+      <a href="/job/{{ job.id }}">{{ job.label }}</a>
+    </td>
+    <td>{{ job.max_memory_mb }} MiB</td>
+    <td>{{ job.max_runtime_m }} m</td>
+    <td>{{ job.max_retries - job.retries_remaining }} / {{ job.max_retries }}</td>
+    <td>{{ job.max_reaps - job.reaps_remaining }} / {{ job.max_retries }}</td>
+  </tr>
+{% endmacro %}
+
 {% block title %}Jgraph: {{ jgraph.label }}{% endblock %}
 
 {% block content %}
-<h1>Jgraph: {{ jgraph.label }}</h1>
+<div>
+  <div class="px-4 sm:px-0">
+    <h3 class="text-3xl font-semibold text-gray-900">Jgraph: {{ jgraph.label }}</h3>
+    <p class="mt-1 max-w-2xl text-sm/6 text-gray-500"><code>{{ jgraph.id }}</code>
+      <button type="button"
+        onclick="navigator.clipboard.writeText('{{ jgraph.id }}')"
+        class="bg-white px-1.5 py-1.5 text-sm font-semibold text-gray-500 hover:bg-gray-50 active:bg-indigo-400 active:text-white">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor" class="size-3">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15.666 3.888A2.25 2.25 0 0 0 13.5 2.25h-3c-1.03 0-1.9.693-2.166 1.638m7.332 0c.055.194.084.4.084.612v0a.75.75 0 0 1-.75.75H9a.75.75 0 0 1-.75-.75v0c0-.212.03-.418.084-.612m7.332 0c.646.049 1.288.11 1.927.184 1.1.128 1.907 1.077 1.907 2.185V19.5a2.25 2.25 0 0 1-2.25 2.25H6.75A2.25 2.25 0 0 1 4.5 19.5V6.257c0-1.108.806-2.057 1.907-2.185a48.208 48.208 0 0 1 1.927-.184" />
+        </svg>
+      </button>
+    </p>
+  </div>
+  <div class="mt-6">
+    <dl class="grid grid-cols-1 sm:grid-cols-2">
+      <div class="border-t border-gray-100 px-4 py-6 sm:col-span-1 sm:px-0">
+        <dt class="text-sm/6 font-medium text-gray-900">State</dt>
+        <dd class="mt-1 text-sm/6 text-gray-700 sm:mt-2">{{ jgraph.state }}</dd>
+      </div>
+      <div class="border-t border-gray-100 px-4 py-6 sm:col-span-1 sm:px-0">
+        <dt class="text-sm/6 font-medium text-gray-900">Context</dt>
+        <dd class="mt-1 text-sm/6 text-gray-700 sm:mt-2">TODO</dd>
+      </div>
+      <div class="border-t border-gray-100 px-4 py-6 sm:col-span-1 sm:px-0">
+        <dt class="text-sm/6 font-medium text-gray-900">Created at</dt>
+        <dd class="mt-1 text-sm/6 text-gray-700 sm:mt-2">{{ jgraph.created_at | human_timestamp }}</dd>
+      </div>
+      <div class="border-t border-gray-100 px-4 py-6 sm:col-span-1 sm:px-0">
+        <dt class="text-sm/6 font-medium text-gray-900">Completed at</dt>
+        <dd class="mt-1 text-sm/6 text-gray-700 sm:mt-2">
+          {% match jgraph.completed_at %}
+          {% when Some with (ts) %}{{ ts | human_timestamp }}
+          {% when None %}—
+          {% endmatch %}
+        </dd>
+      </div>
+      <div class="border-t border-gray-100 px-4 py-6 sm:col-span-1 sm:px-0">
+        <dt class="text-sm/6 font-medium text-gray-900">Priority</dt>
+        <dd class="mt-1 text-sm/6 text-gray-700 sm:mt-2">{{ jgraph.priority }}</dd>
+      </div>
+      <div class="border-t border-gray-100 px-4 py-6 sm:col-span-2 sm:px-0">
+        <dt class="text-sm/6 font-medium text-gray-900">Default image</dt>
+        <dd class="mt-1 text-sm/6 text-gray-700 sm:mt-2"><code>{{ jgraph.defaults.image }}</code></dd>
+      </div>
+    </dl>
+  </div>
+</div>
 
-<article>
-  <dl class="details">
-    <dt>State</dt><dd><span class="badge badge-primary">{{ jgraph.state }}</span> <small><a href="#">Pause</a></small> <small><a href="#">Stop</a></small></dd>
-    <dt>Context ID</dt><dd><a href="#">TODO</a></dd>
-    <dt>Priority</dt><dd><code>414</code> <small><a href="#">Change</a></small></dd>
-    <dt>Default image</dt><dd><code>{{ jgraph.defaults.image }}</code></dd>
-    <dt>Created at</dt><dd><code>{{ jgraph.created_at }}</code></dd>
-  </dl>
-  <footer>
-    <a class="btn btn-outline btn-spark" href="#">Destroy</a>
-  </footer>
-</article>
-
-<article>
-  <header><strong>Jobs</strong></header>
-  <div id="jobs-tabs"
-       hx-get="/jgraph/{{ jgraph.id }}/part_jobs_table/running"
-       hx-trigger="load"
-       hx-target="#jobs-tabs"
-       hx-swap="innerHTML" />
-</article>
+<div class="mt-8 sm:flex sm:items-center">
+  <div class="sm:flex-auto">
+    <h1 class="text-2xl font-semibold text-gray-900">Jobs <span class="text-gray-400">({{ jobs_total() }})</span></h1>
+  </div>
+</div>
+<div class="mt-8 flow-root">
+  <div class="-mx-4 -my-2 overflow-x-auto sm:-mx-6 lg:-mx-8">
+    <div class="inline-block min-w-full py-2 align-middle sm:px-6 lg:px-8">
+      <table class="relative min-w-full table-fixed">
+        <thead class="bg-white">
+          <tr>
+            <th scope="col" class="w-3xl">Label</th>
+            <th scope="col" class="w-sm">Max Memory</th>
+            <th scope="col" class="w-sm">Max Runtime</th>
+            <th scope="col" class="w-sm">Retries</th>
+            <th scope="col" class="w-sm">Reaps</th>
+          </tr>
+        </thead>
+        <tbody class="bg-white">
+          {%- if !jobs_failed.is_empty() %}
+          <tr class="border-t border-gray-200">
+            <th scope="colgroup" colspan="6" class="bg-gray-50 py-2">Failed</th>
+          </tr>
+          {%- for job in jobs_failed %}{{ job_row(job) }}{%- endfor %}
+          {%- endif %}
+          {%- if !jobs_running.is_empty() %}
+          <tr class="border-t border-gray-200">
+            <th scope="colgroup" colspan="6" class="bg-gray-50 py-2">Running</th>
+          </tr>
+          {%- for job in jobs_running %}{{ job_row(job) }}{%- endfor %}
+          {%- endif %}
+          {%- if !jobs_ready.is_empty() %}
+          <tr class="border-t border-gray-200">
+            <th scope="colgroup" colspan="6" class="bg-gray-50 py-2">Ready</th>
+          </tr>
+          {%- for job in jobs_ready %}{{ job_row(job) }}{%- endfor %}
+          {%- endif %}
+          {%- if !jobs_succeeded.is_empty() %}
+          <tr class="border-t border-gray-200">
+            <th scope="colgroup" colspan="6" class="bg-gray-50 py-2">Succeeded</th>
+          </tr>
+          {%- for job in jobs_succeeded %}{{ job_row(job) }}{%- endfor %}
+          {%- endif %}
+          {%- if !jobs_blocked.is_empty() %}
+          <tr class="border-t border-gray-200">
+            <th scope="colgroup" colspan="6" class="bg-gray-50 py-2">Blocked</th>
+          </tr>
+          {%- for job in jobs_blocked %}{{ job_row(job) }}{%- endfor %}
+          {%- endif %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
 {% endblock %}

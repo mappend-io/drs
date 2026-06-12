@@ -1,0 +1,50 @@
+{% extends "../base.html" %}
+
+{% block title %}Jobs{% endblock %}
+
+{% block content %}
+<div class="pb-5 sm:flex sm:items-center sm:justify-between">
+  <h1 class="text-2xl/7 font-bold text-gray-900 sm:truncate sm:text-3xl sm:tracking-tight">Jobs</h1>
+  <div class="mt-3 flex sm:mt-0 sm:ml-4">
+    <div class="mr-3 grid grow grid-cols-1 focus-within:relative">
+      <input id="query"
+             type="text"
+             name="label"
+             value="{{ label_filter }}"
+             placeholder="Filter jobs"
+             aria-label="Filter jobs"
+             class="col-start-1 row-start-1 block w-full rounded-md bg-white py-1.5 pr-3 pl-10 text-base text-gray-900 outline-1 -outline-offset-1 outline-gray-300 placeholder:text-gray-400 focus:outline-2 focus:-outline-offset-2 focus:outline-indigo-600 sm:pl-9 sm:text-sm/6"
+             hx-get="/jgraph/"
+             hx-trigger="input changed delay:300ms"
+             hx-target="#jgraph-table-body"
+             hx-select="#jgraph-table-body"
+             hx-swap="outerHTML"
+             hx-push-url="true" />
+      <svg viewBox="0 0 16 16" fill="currentColor" data-slot="icon" aria-hidden="true" class="pointer-events-none col-start-1 row-start-1 ml-3 size-5 self-center text-gray-400 sm:size-4">
+        <path d="M9.965 11.026a5 5 0 1 1 1.06-1.06l2.755 2.754a.75.75 0 1 1-1.06 1.06l-2.755-2.754ZM10.5 7a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0Z" clip-rule="evenodd" fill-rule="evenodd" />
+      </svg>
+    </div>
+    <button type="button" class="relative -ml-px inline-flex items-center rounded-l-md bg-gray-100 px-3 py-2 text-sm font-semibold text-gray-900 inset-ring-1 inset-ring-gray-300 hover:bg-indigo-50 focus:z-10">
+      Running
+    </button>
+    <button type="button" class="relative -ml-px inline-flex items-center bg-white px-3 py-2 text-sm font-semibold text-gray-900 inset-ring-1 inset-ring-gray-300 hover:bg-gray-50 focus:z-10">
+      Ready
+    </button>
+    <button type="button" class="relative -ml-px inline-flex items-center rounded-r-md bg-white px-3 py-2 text-sm font-semibold text-gray-900 inset-ring-1 inset-ring-gray-300 hover:bg-gray-50 focus:z-10">
+      Failed
+    </button>
+    <button type="button" class="relative ml-3 inline-flex items-center rounded-md bg-white px-3 py-2 text-sm font-semibold text-gray-900 inset-ring-1 inset-ring-gray-300 hover:bg-gray-50 focus:z-10">
+      <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor" class="size-4">
+        <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0 3.181 3.183a8.25 8.25 0 0 0 13.803-3.7M4.031 9.865a8.25 8.25 0 0 1 13.803-3.7l3.181 3.182m0-4.991v4.99" />
+      </svg>
+    </button>
+  </div>
+</div>
+
+<div id="jobs-table"
+     hx-get="/job/{{ category }}"
+     hx-trigger="load"
+     hx-target="#jobs-table"
+     hx-swap="innerHTML" />
+
+{% endblock %}

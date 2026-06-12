@@ -7,6 +7,7 @@ pub fn create_router() -> Router<AppState> {
         .nest("/context/", context::router())
         .nest("/jgraph/", jgraph::router())
         .nest("/job/", job::router())
+        .nest("/worker/", worker::router())
         .nest("/static/", r#static::router())
         .merge(dashboard::router())
 }

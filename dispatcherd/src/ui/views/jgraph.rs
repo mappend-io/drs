@@ -42,6 +42,21 @@ pub async fn list(
 #[template(path = "jgraph/detail.html")]
 pub struct JgraphDetailView {
     pub jgraph: api::object::Jgraph,
+    pub jobs_ready: Vec<api::object::Job>,
+    pub jobs_running: Vec<api::object::Job>,
+    pub jobs_blocked: Vec<api::object::Job>,
+    pub jobs_failed: Vec<api::object::Job>,
+    pub jobs_succeeded: Vec<api::object::Job>,
+}
+
+impl JgraphDetailView {
+    fn jobs_total(&self) -> usize {
+        self.jobs_ready.len()
+            + self.jobs_running.len()
+            + self.jobs_blocked.len()
+            + self.jobs_failed.len()
+            + self.jobs_succeeded.len()
+    }
 }
 
 pub async fn detail(
@@ -51,7 +66,33 @@ pub async fn detail(
     let jgraph = repo::query::get_jgraph(db, jgraph_id)
         .await?
         .ok_or(AppError::NotFound)?;
-    Ok(JgraphDetailView { jgraph })
+
+    let jobs = repo::query::get_jobs_for_jgraph(db, jgraph_id).await?;
+
+    let mut jobs_ready = vec![];
+    let mut jobs_blocked = vec![];
+    let mut jobs_running = vec![];
+    let mut jobs_failed = vec![];
+    let mut jobs_succeeded = vec![];
+
+    for job in &jobs {
+        match job.state {
+            api::object::JobState::Ready => jobs_ready.push(job.clone()),
+            api::object::JobState::Blocked => jobs_blocked.push(job.clone()),
+            api::object::JobState::Running => jobs_running.push(job.clone()),
+            api::object::JobState::Failed => jobs_failed.push(job.clone()),
+            api::object::JobState::Succeeded => jobs_succeeded.push(job.clone()),
+        }
+    }
+
+    Ok(JgraphDetailView {
+        jgraph,
+        jobs_ready,
+        jobs_running,
+        jobs_blocked,
+        jobs_failed,
+        jobs_succeeded,
+    })
 }
 
 pub struct PartJobsTableRow {

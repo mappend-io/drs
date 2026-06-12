@@ -10,11 +10,20 @@ use uuid::Uuid;
 
 pub fn router() -> Router<AppState> {
     Router::new()
+        .route("/", get(list))
+        .route("/running", get(ready_jobs)) // TODO: Running
         .route("/ready", get(ready_jobs))
         .route("/failed", get(failed_jobs))
         .route("/{id}", get(job_detail))
         .route("/{id}/attempt/{attempt_id}/stdout.txt", get(attempt_stdout))
         .route("/{id}/attempt/{attempt_id}/stderr.txt", get(attempt_stderr))
+}
+
+pub async fn list(State(app_state): State<AppState>) -> Result<impl IntoResponse, AppError> {
+    let mut db = app_state.db_pool.get().await?;
+    let tx = db.transaction().await?;
+    let view = crate::ui::views::job::list(&tx).await?;
+    Ok(Html(view.render()?))
 }
 
 pub async fn ready_jobs(State(app_state): State<AppState>) -> Result<impl IntoResponse, AppError> {

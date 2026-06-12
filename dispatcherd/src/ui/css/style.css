@@ -1,0 +1,51 @@
+@import "tailwindcss";
+
+/* Scan source html files for classes */
+@source "./src/ui/templates/**/*.html";
+
+/* Apply Inter font */
+@theme {
+  --font-sans: InterVariable, sans-serif;
+  --font-sans--font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+}
+
+@layer components {
+  table a {
+    @apply text-sm/6 font-medium text-indigo-600 hover:text-indigo-500;
+  }
+
+  table th {
+    @apply px-3 py-3.5 text-left text-sm font-semibold text-gray-900;
+  }
+
+  table td {
+    @apply px-3 py-4 text-sm whitespace-nowrap text-gray-500;
+  }
+
+  button-group {
+    @apply inline-flex;
+
+    & button {
+      @apply relative -ml-px inline-flex items-center;
+      @apply bg-white px-3 py-2 text-sm;
+      @apply font-semibold text-gray-900 inset-ring-1;
+      @apply inset-ring-gray-300 hover:bg-gray-50 focus:z-10;
+    }
+
+    & button:first-child {
+      @apply rounded-l-md ml-0;
+    }
+
+    & button:last-child {
+      @apply rounded-r-md;
+    }
+
+    & button[aria-current] {
+      @apply bg-gray-200 hover:bg-gray-100;
+    }
+
+    & button:disabled {
+      @apply opacity-20 cursor-not-allowed hover:bg-white;
+    }
+  }
+}

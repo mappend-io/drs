@@ -6,35 +6,62 @@
 {% endblock %}
 
 {% block content %}
-  <h1>Dashboard</h1>
-  <ul>
-      <li>Ready jobs: <span id="jobs-ready">-</span> (oldest: <span id="oldest-ready-job">-</span>)</li>
-      <li>Running jobs: <span id="jobs-running">-</span></li>
-      <li>Jobs completed/sec: <span id="job-throughput">-</span></li>
-      <li>Active workers: <span id="workers-active">-</span></li>
-  </ul>
-
-  <div hx-get="/snapshot.json"
-       hx-trigger="load, every 5s"
-       hx-swap="none"
-       hx-on:htmx:after:request="updateDashboard(JSON.parse(event.detail.ctx.text))">
+<div class="relative isolate overflow-hidden">
+  <div class="border-b border-b-gray-900/10 lg:border-t lg:border-t-gray-900/5">
+    <dl class="mx-auto grid max-w-7xl grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 lg:px-2 xl:px-0">
+      <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2 border-t border-gray-900/5 px-4 py-10 sm:px-6 lg:border-t-0 xl:px-8">
+        <dt class="text-sm/6 font-medium text-gray-500">Ready jobs</dt>
+        <dd class="w-full flex-none text-3xl/10 font-medium tracking-tight text-gray-900"><span id="jobs-ready">-</span></dd>
+      </div>
+      <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2 border-t border-gray-900/5 px-4 py-10 sm:border-l sm:px-6 lg:border-t-0 xl:px-8">
+        <dt class="text-sm/6 font-medium text-gray-500">Running jobs</dt>
+        <dd class="w-full flex-none text-3xl/10 font-medium tracking-tight text-gray-900"><span id="jobs-running">-</span></dd>
+      </div>
+      <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2 border-t border-gray-900/5 px-4 py-10 sm:px-6 lg:border-t-0 xl:px-8">
+        <dt class="text-sm/6 font-medium text-gray-500">Failed Jobs (last 5m)</dt>
+        <dd class="w-full flex-none text-3xl/10 font-medium tracking-tight text-gray-900"><span id="jobs-failed-last5m">-</span></dd>
+      </div>
+      <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2 border-t border-gray-900/5 px-4 py-10 sm:px-6 lg:border-t-0 lg:border-l xl:px-8">
+        <dt class="text-sm/6 font-medium text-gray-500">Job throughput (jobs/sec)</dt>
+        <dd class="w-full flex-none text-3xl/10 font-medium tracking-tight text-gray-900"><span id="job-throughput">-</span></dd>
+      </div>
+      <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2 border-t border-gray-900/5 px-4 py-10 sm:px-6 lg:border-t-0 xl:px-8">
+        <dt class="text-sm/6 font-medium text-gray-500">Running jgraphs</dt>
+        <dd class="w-full flex-none text-3xl/10 font-medium tracking-tight text-gray-900"><span id="jgraphs-running">-</span></dd>
+      </div>
+      <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2 border-t border-gray-900/5 px-4 py-10 sm:border-l sm:px-6 lg:border-t-0 xl:px-8">
+        <dt class="text-sm/6 font-medium text-gray-500">Workers</dt>
+        <dd class="w-full flex-none text-3xl/10 font-medium tracking-tight text-gray-900"><span id="workers-active">-</span></dd>
+      </div>
+    </dl>
   </div>
 
-  <script>
-    function updateDashboard(snap) {
-      document.getElementById("jobs-ready").textContent = snap.jobs_ready.toLocaleString();
-      document.getElementById("oldest-ready-job").textContent = formatAge(snap.oldest_ready_job_age_secs);
-      document.getElementById("jobs-running").textContent = snap.jobs_running.toLocaleString();
-      document.getElementById("job-throughput").textContent = (snap.jobs_completed_rolling_60s / 60.0).toLocaleString(undefined, { maximumFractionDigits: 2 });
-      document.getElementById("workers-active").textContent = snap.workers_active.toLocaleString();
-    }
+  <div aria-hidden="true" class="absolute top-full left-0 -z-10 mt-96 origin-top-left translate-y-40 -rotate-90 transform-gpu opacity-20 blur-3xl sm:left-1/2 sm:-mt-10 sm:-ml-96 sm:translate-y-0 sm:rotate-0 sm:opacity-50">
+    <div style="clip-path: polygon(100% 38.5%, 82.6% 100%, 60.2% 37.7%, 52.4% 32.1%, 47.5% 41.8%, 45.2% 65.6%, 27.5% 23.4%, 0.1% 35.3%, 17.9% 0%, 27.7% 23.4%, 76.2% 2.5%, 74.2% 56%, 100% 38.5%)" class="aspect-1154/678 w-288.5 bg-linear-to-br from-[#BF80FF] to-[#9089FC]"></div>
+  </div>
+</div>
 
-    function formatAge(seconds) {
-      if (seconds == null) return "—";        // None / null from the API
-      if (seconds < 60)    return `${seconds.toFixed(1)}s`;
-      if (seconds < 3600)  return `${(seconds / 60).toFixed(1)}m`;
-      if (seconds < 86400) return `${(seconds / 3600).toFixed(1)}h`;
-      return `${(seconds / 86400).toFixed(1)}d`;
-    }
-  </script>
+<div hx-get="/snapshot.json"
+     hx-trigger="load, every 5s"
+     hx-swap="none"
+     hx-on:htmx:after:request="updateDashboard(JSON.parse(event.detail.ctx.text))">
+</div>
+
+<script>
+  function updateDashboard(snap) {
+    document.getElementById("jobs-ready").textContent = snap.jobs_ready.toLocaleString();
+    document.getElementById("oldest-ready-job").textContent = formatAge(snap.oldest_ready_job_age_secs);
+    document.getElementById("jobs-running").textContent = snap.jobs_running.toLocaleString();
+    document.getElementById("job-throughput").textContent = (snap.jobs_completed_rolling_60s / 60.0).toLocaleString(undefined, { maximumFractionDigits: 2 });
+    document.getElementById("workers-active").textContent = snap.workers_active.toLocaleString();
+  }
+
+  function formatAge(seconds) {
+    if (seconds == null) return "—";        // None / null from the API
+    if (seconds < 60)    return `${seconds.toFixed(1)}s`;
+    if (seconds < 3600)  return `${(seconds / 60).toFixed(1)}m`;
+    if (seconds < 86400) return `${(seconds / 3600).toFixed(1)}h`;
+    return `${(seconds / 86400).toFixed(1)}d`;
+  }
+</script>
 {% endblock %}

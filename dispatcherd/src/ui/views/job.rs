@@ -6,6 +6,20 @@ use chrono::{DateTime, Utc};
 use deadpool_postgres::GenericClient;
 use uuid::Uuid;
 
+#[derive(Template)]
+#[template(path = "job/list.html")]
+pub struct JobsView {
+    pub label_filter: String,
+    pub category: String,
+}
+
+pub async fn list(_db: &impl GenericClient) -> Result<JobsView, AppError> {
+    Ok(JobsView {
+        label_filter: "".to_string(),
+        category: "failed".to_string(),
+    })
+}
+
 pub struct ReadyJobRow {
     pub job_id: Uuid,
     pub jgraph_id: Uuid,
@@ -40,7 +54,7 @@ pub async fn ready_jobs(db: &impl GenericClient) -> Result<ReadyJobsView, AppErr
             LEFT JOIN jgraph g ON g.id = r.jgraph_id
             LEFT JOIN context c ON c.id = g.context_id
            ORDER BY priority DESC, queued_at DESC, r.job_id DESC
-           LIMIT 1000",
+           LIMIT 100",
             &[])
     .await?
     .into_iter()
@@ -87,6 +101,23 @@ pub struct FailedJobRow {
 }
 
 impl FailedJobRow {
+    fn reason_color(&self) -> &str {
+        if let Some(r) = &self.failure_reason {
+            use api::object::FailureReason;
+            match r {
+                FailureReason::Unknown(_) => "red",
+                FailureReason::Canceled => "gray",
+                FailureReason::MemoryExceeded => "red",
+                FailureReason::RuntimeExceeded => "purple",
+                FailureReason::NonEmptyStderr => "pink",
+                FailureReason::NonZeroExitCode(_) => "red",
+                FailureReason::Signal(_) => "indigo",
+            }
+        } else {
+            "gray"
+        }
+    }
+
     fn reason_excerpt(&self) -> String {
         if let Some(r) = &self.failure_reason {
             use api::object::FailureReason;
@@ -128,7 +159,7 @@ pub async fn failed_jobs(db: &impl GenericClient) -> Result<FailedJobsView, AppE
               LEFT JOIN worker w ON w.id = a.worker_id
              WHERE success = FALSE
              ORDER BY completed_at DESC
-             LIMIT 1000",
+             LIMIT 100",
             &[],
         )
         .await?
@@ -177,13 +208,43 @@ pub struct JobAttemptDetailView {
     completed_at: DateTime<Utc>,
 }
 
+impl JobAttemptDetailView {
+    fn duration_ms(&self) -> i64 {
+        if let Some(runtime_ms) = self.runtime_ms {
+            runtime_ms
+        } else {
+            self.completed_at.timestamp_millis() - self.started_at.timestamp_millis()
+        }
+    }
+
+    fn outcome(&self) -> String {
+        if self.success {
+            "Succeeded".to_string()
+        } else if let Some(reason) = &self._failure_reason {
+            use api::object::FailureReason;
+            match reason {
+                FailureReason::Unknown(msg) => format!("Failed: {}", msg),
+                FailureReason::Canceled => "Canceled".to_string(),
+                FailureReason::MemoryExceeded => "Memory exceeded".to_string(),
+                FailureReason::RuntimeExceeded => "Runtime exceeded".to_string(),
+                FailureReason::NonEmptyStderr => "Non-empty stder".to_string(),
+                FailureReason::NonZeroExitCode(code) => format!("Non-zero exit code ({code})"),
+                FailureReason::Signal(signal) => format!("Signal received ({signal})"),
+            }
+        } else {
+            "Failed (no reason)".to_string()
+        }
+    }
+}
+
 #[derive(Template)]
 #[template(path = "job/detail.html")]
 pub struct JobDetailView {
     job: api::object::Job,
-    _jgraph_label: String,
-    _context_id: Option<Uuid>,
-    _context_label: Option<String>,
+    jgraph_label: String,
+    context_id: Option<Uuid>,
+    context_label: Option<String>,
+    parent_job_label: Option<String>,
     attempts: Vec<JobAttemptDetailView>,
 }
 
@@ -193,10 +254,12 @@ pub async fn detail(db: &impl GenericClient, job_id: Uuid) -> Result<JobDetailVi
             "SELECT j.id, j.jgraph_id, j.parent_job_id, j.state, j.uid, j.label, j.split, j.bin, j.image,
                 j.max_memory_mb, j.max_runtime_m, j.next_max_memory_mb, j.next_max_runtime_m, j.max_reaps, j.max_retries,
                 j.reaps_remaining, j.retries_remaining, j.last_runtime_ms, j.created_at, j.completed_at,
-                g.label as jgraph_label, c.id as context_id, c.label as context_label
+                g.label as jgraph_label, c.id as context_id, c.label as context_label,
+                p.label as parent_job_label
               FROM job j
               LEFT JOIN jgraph g on g.id = j.jgraph_id
               LEFT JOIN context c on c.id = g.context_id
+              LEFT JOIN job p on p.id = j.parent_job_id
              WHERE j.id = $1",
             &[&job_id],
         )
@@ -241,9 +304,10 @@ pub async fn detail(db: &impl GenericClient, job_id: Uuid) -> Result<JobDetailVi
 
     Ok(JobDetailView {
         job,
-        _jgraph_label: job_row.try_get("jgraph_label")?,
-        _context_id: job_row.try_get("context_id")?,
-        _context_label: job_row.try_get("context_label")?,
+        jgraph_label: job_row.try_get("jgraph_label")?,
+        context_id: job_row.try_get("context_id")?,
+        context_label: job_row.try_get("context_label")?,
+        parent_job_label: job_row.try_get("parent_job_label")?,
         attempts,
     })
 }

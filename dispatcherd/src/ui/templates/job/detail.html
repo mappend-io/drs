@@ -3,47 +3,209 @@
 {% block title %}Job: {{ job.label }}{% endblock %}
 
 {% block content %}
-<h1>Job: {{ job.label }}</h1>
+<div>
+  <div class="px-4 sm:px-0">
+    <h3 class="text-3xl font-semibold text-gray-900">Job: {{ job.label }}</h3>
+    <p class="mt-1 max-w-2xl text-sm/6 text-gray-500"><code>{{ job.id }}</code>
+      <button type="button"
+        onclick="navigator.clipboard.writeText('{{ job.id }}')"
+        class="bg-white px-1.5 py-1.5 text-sm font-semibold text-gray-500 hover:bg-gray-50 active:bg-indigo-400 active:text-white">
+        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor" class="size-3">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15.666 3.888A2.25 2.25 0 0 0 13.5 2.25h-3c-1.03 0-1.9.693-2.166 1.638m7.332 0c.055.194.084.4.084.612v0a.75.75 0 0 1-.75.75H9a.75.75 0 0 1-.75-.75v0c0-.212.03-.418.084-.612m7.332 0c.646.049 1.288.11 1.927.184 1.1.128 1.907 1.077 1.907 2.185V19.5a2.25 2.25 0 0 1-2.25 2.25H6.75A2.25 2.25 0 0 1 4.5 19.5V6.257c0-1.108.806-2.057 1.907-2.185a48.208 48.208 0 0 1 1.927-.184" />
+        </svg>
+      </button>
+    </p>
+  </div>
+  <div class="mt-6">
+    <dl class="grid grid-cols-1 sm:grid-cols-2">
+      <div class="border-t border-gray-100 px-4 py-6 sm:col-span-1 sm:px-0">
+        <dt class="text-sm/6 font-medium text-gray-900">State</dt>
+        <dd class="mt-1 text-sm/6 text-gray-700 sm:mt-2">{{ job.state }}</dd>
+      </div>
+      <div class="border-t border-gray-100 px-4 py-6 sm:col-span-1 sm:px-0">
+        <dt class="text-sm/6 font-medium text-gray-900">Jgraph</dt>
+        <dd class="mt-1 text-sm/6 text-gray-700 sm:mt-2">{{ jgraph_label }}</dd>
+      </div>
+      <div class="border-t border-gray-100 px-4 py-6 sm:col-span-1 sm:px-0">
+        <dt class="text-sm/6 font-medium text-gray-900">Context</dt>
+        <dd class="mt-1 text-sm/6 text-gray-700 sm:mt-2">{{ context_label | assigned_or("None") }}</dd>
+      </div>
+      <div class="border-t border-gray-100 px-4 py-6 sm:col-span-1 sm:px-0">
+        <dt class="text-sm/6 font-medium text-gray-900">Split?</dt>
+        <dd class="mt-1 text-sm/6 text-gray-700 sm:mt-2">{{ job.split | capitalize }}</dd>
+      </div>
+      <div class="border-t border-gray-100 px-4 py-6 sm:col-span-1 sm:px-0">
+        <dt class="text-sm/6 font-medium text-gray-900">Max memory</dt>
+        <dd class="mt-1 text-sm/6 text-gray-700 sm:mt-2">{{ job.max_memory_mb }} MiB</dd>
+      </div>
+      <div class="border-t border-gray-100 px-4 py-6 sm:col-span-1 sm:px-0">
+        <dt class="text-sm/6 font-medium text-gray-900">Max runtime</dt>
+        <dd class="mt-1 text-sm/6 text-gray-700 sm:mt-2">{{ job.max_runtime_m }} m</dd>
+      </div>
+      <div class="border-t border-gray-100 px-4 py-6 sm:col-span-2 sm:px-0">
+        <dt class="text-sm/6 font-medium text-gray-900">Image</dt>
+        <dd class="mt-1 text-sm/6 text-gray-700 sm:mt-2"><code>{{ job.image }}</code></dd>
+      </div>
+      <div class="border-t border-gray-100 px-4 py-6 sm:col-span-2 sm:px-0">
+        <dt class="text-sm/6 font-medium text-gray-900">Bin</dt>
+        <dd class="mt-1 text-sm/6 text-gray-700 sm:mt-2"><code>{{ job.bin }}</code></dd>
+      </div>
+    </dl>
+  </div>
+</div>
 
-<article>
-  <dl class="details">
-    <dt>State</dt><dd><span class="badge badge-primary">{{ job.state }}</span></dd>
-    <dt>Context</dt><dd><a href="#">TODO</a></dd>
-    <dt>Jgraph</dt><dd><a href="/jgraph/{{ job.jgraph_id }}">TODO</a></dd>
-    <dt>Image</dt><dd><code>{{ job.image }}</code></dd>
-    <dt>Split</dt><dd><code>{{ job.split }}</code></dd>
-    <dt>Bin</dt><dd><code>{{ job.bin }}</code></dd>
-    <dt>Max memory</dt><dd><code>{{ job.max_memory_mb }} MiB</code></dd>
-    <dt>Max runtime</dt><dd><code>{{ job.max_runtime_m }} min</code></dd>
-    <dt>Reaps</dt><dd><code>{{ job.max_reaps - job.reaps_remaining }} / {{ job.max_reaps }}</code></dd>
-    <dt>Retries</dt><dd><code>{{ job.max_retries - job.retries_remaining }} / {{ job.max_retries }}</code></dd>
-    <dt>Created at</dt><dd><code>{{ job.created_at }}</code></dd>
-    <!-- TODO: Completed at -->
-    <!-- TODO: Link to parent job/child jobs -->
-    <!-- TODO: Link to predecessors / successors -->
-  </dl>
-</article>
+<div class="border-t border-gray-100 px-4 py-6 sm:px-0">
+  <h3 class="text-xl font-semibold text-gray-900">History</h3>
+</div>
 
-{% for attempt in attempts %}
-<article id="attempt-{{ attempt.attempt_id }}">
-  <header><strong>Attempt #{{ loop.index }}</strong></header>
-  <dl class="details">
-    <dt>ID</dt><dd><code>{{ attempt.attempt_id }}</code></dd>
-    <dt>Success</dt><dd><span class="badge badge-primary">{{ attempt.success }}</span></dd>
-    {% if let Some(stderr) = attempt.stderr_tail %}
-    <dt>Stderr preview</dt><dd><textarea class="input-sm" placeholder="Empty" rows="10" readonly>{{ stderr }}</textarea></dd>
-    {% endif %}
-    <dt>View output</dt><dd>
-    {% if let Some(path) = attempt.stdout_zst_path %}<a href="/job/{{ job.id }}/attempt/{{ attempt.attempt_id }}/stdout.txt">Stdout</a>{% else %}No stdout{% endif %}
-    /
-    {% if let Some(path) = attempt.stderr_zst_path %}<a href="/job/{{ job.id }}/attempt/{{ attempt.attempt_id }}/stderr.txt">Stderr</a>{% else %}No stderr{% endif %}
-    </dd>
-    <dt>Runtime</dt><dd><code>{{ attempt.runtime_ms | assigned_or(0) }} ms</code></dd>
-    <dt>Peak memory</dt><dd><code>{{ attempt.memory_peak_bytes | assigned_or(0) }} B</code></dd>
-    <dt>Worker</dt><dd><code>{{ attempt.worker_hostname | assigned_or("Unknown") }}</code></dd>
-    <dt>Started at</dt><dd><code>{{ attempt.started_at }}</code></dd>
-    <dt>Completed at</dt><dd><code>{{ attempt.completed_at }}</code></dd>
-  </dl>
-</article>
-{% endfor %}
+<div class="flow-root">
+  <ul role="list" class="-mb-8">
+    <li>
+      <div class="relative pb-8">
+        <span aria-hidden="true" class="absolute top-4 left-4 -ml-px h-full w-0.5 bg-gray-200"></span>
+        <div class="relative flex space-x-3">
+          <div>
+            <span class="flex size-8 items-center justify-center rounded-full bg-gray-400 ring-8 ring-white">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="size-5 text-white">
+                <path fill-rule="evenodd" d="M12 2.25c-5.385 0-9.75 4.365-9.75 9.75s4.365 9.75 9.75 9.75 9.75-4.365 9.75-9.75S17.385 2.25 12 2.25ZM12.75 9a.75.75 0 0 0-1.5 0v2.25H9a.75.75 0 0 0 0 1.5h2.25V15a.75.75 0 0 0 1.5 0v-2.25H15a.75.75 0 0 0 0-1.5h-2.25V9Z" clip-rule="evenodd" />
+              </svg>
+            </span>
+          </div>
+          <div class="flex min-w-0 flex-1 justify-between space-x-4 pt-1.5">
+            <div>
+              {% if let Some(parent_job_id) = job.parent_job_id %}
+              <p class="text-sm text-gray-500">Created job from split parent <a href="/job/{{ parent_job_id }}" class="text-sm/6 font-medium text-indigo-600 hover:text-indigo-500">{{ parent_job_label | assigned_or("None") }}</a></p>
+              {% else %}
+              <p class="text-sm text-gray-500">Created job as part of initial jgraph</p>
+              {% endif %}
+            </div>
+            <div class="text-right text-sm whitespace-nowrap text-gray-500">{{ job.created_at | human_timestamp }}</div>
+          </div>
+        </div>
+      </div>
+    </li>
+    {% for attempt in attempts %}
+    <li id="attempt-{{ attempt.attempt_id }}">
+      <div class="relative pb-8">
+        <span aria-hidden="true" class="absolute top-4 left-4 -ml-px h-full w-0.5 bg-gray-200"></span>
+        <div class="relative flex space-x-3">
+          <div>
+            <span class="flex size-8 items-center justify-center rounded-full bg-blue-500 ring-8 ring-white">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="size-5 text-white">
+                <path fill-rule="evenodd" d="M9.315 7.584C12.195 3.883 16.695 1.5 21.75 1.5a.75.75 0 0 1 .75.75c0 5.056-2.383 9.555-6.084 12.436A6.75 6.75 0 0 1 9.75 22.5a.75.75 0 0 1-.75-.75v-4.131A15.838 15.838 0 0 1 6.382 15H2.25a.75.75 0 0 1-.75-.75 6.75 6.75 0 0 1 7.815-6.666ZM15 6.75a2.25 2.25 0 1 0 0 4.5 2.25 2.25 0 0 0 0-4.5Z" clip-rule="evenodd" />
+                <path d="M5.26 17.242a.75.75 0 1 0-.897-1.203 5.243 5.243 0 0 0-2.05 5.022.75.75 0 0 0 .625.627 5.243 5.243 0 0 0 5.022-2.051.75.75 0 1 0-1.202-.897 3.744 3.744 0 0 1-3.008 1.51c0-1.23.592-2.323 1.51-3.008Z" />
+              </svg>
+            </span>
+          </div>
+          <div class="flex min-w-0 flex-1 justify-between space-x-4 pt-1.5">
+            <div>
+              <p class="text-sm text-gray-500">Worker <code>{{ attempt.worker_hostname | assigned_or("") }}</code> started <a href="#attempt-{{ attempt.attempt_id}}" class="font-medium text-gray-900">attempt {{ loop.index }}</a></p>
+            </div>
+            <div class="text-right text-sm whitespace-nowrap text-gray-500">{{ attempt.started_at | human_timestamp }}</div>
+          </div>
+        </div>
+      </div>
+    </li>
+    <li>
+      <div class="relative pb-8">
+        {% if !loop.last %}
+        <span aria-hidden="true" class="absolute top-4 left-4 -ml-px h-full w-0.5 bg-gray-200"></span>
+        {% endif %}
+        <div class="relative flex space-x-3">
+          <div>
+            {% if attempt.success %}
+            <span class="flex size-8 items-center justify-center rounded-full bg-green-500 ring-8 ring-white">
+              <svg viewBox="0 0 20 20" fill="currentColor" data-slot="icon" aria-hidden="true" class="size-5 text-white">
+                <path d="M16.704 4.153a.75.75 0 0 1 .143 1.052l-8 10.5a.75.75 0 0 1-1.127.075l-4.5-4.5a.75.75 0 0 1 1.06-1.06l3.894 3.893 7.48-9.817a.75.75 0 0 1 1.05-.143Z" clip-rule="evenodd" fill-rule="evenodd" />
+              </svg>
+            </span>
+            {% else %}
+            <span class="flex size-8 items-center justify-center rounded-full bg-red-500 ring-8 ring-white">
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="size-5 text-white">
+                <path fill-rule="evenodd" d="M5.47 5.47a.75.75 0 0 1 1.06 0L12 10.94l5.47-5.47a.75.75 0 1 1 1.06 1.06L13.06 12l5.47 5.47a.75.75 0 1 1-1.06 1.06L12 13.06l-5.47 5.47a.75.75 0 0 1-1.06-1.06L10.94 12 5.47 6.53a.75.75 0 0 1 0-1.06Z" clip-rule="evenodd" />
+              </svg>
+            </span>
+            {% endif %}
+          </div>
+          <div class="flex min-w-0 flex-1 justify-between space-x-4 pt-1.5">
+            <div>
+              {% if attempt.success %}
+                <p class="text-sm text-gray-500">Successfully completed <a href="#attempt-{{ attempt.attempt_id }}" class="font-medium text-gray-900">attempt {{ loop.index }}</a> after {{ attempt.duration_ms() | human_duration_ms }}</p>
+              {% else %}
+                {% if let Some(failure_reason) = attempt._failure_reason %}
+                  {% match failure_reason %}
+                  {% when api::object::FailureReason::Canceled %}
+                  <p class="text-sm text-gray-500">Canceled <a href="#attempt-{{ attempt.attempt_id }}" class="font-medium text-gray-900">attempt {{ loop.index }}</a> after {{ attempt.duration_ms() | human_duration_ms }}</p>
+                  {% else %}
+                  <p class="text-sm text-gray-500">Failed <a href="#attempt-{{ attempt.attempt_id }}" class="font-medium text-gray-900">attempt {{ loop.index }}</a> after {{ attempt.duration_ms() | human_duration_ms }}</p>
+                  {% endmatch %}
+                {% else %}
+                  <p class="text-sm text-gray-500">Failed <a href="#attempt-{{ attempt.attempt_id }}" class="font-medium text-gray-900">attempt {{ loop.index }}</a> after {{ attempt.duration_ms() | human_duration_ms }}</p>
+                {% endif %}
+              {% endif %}
+            </div>
+            <div class="text-right text-sm whitespace-nowrap text-gray-500">{{ attempt.completed_at | human_timestamp }}</div>
+          </div>
+        </div>
+
+        <div class="ml-11 mt-7"> <!--overflow-hidden rounded-lg bg-white shadow-sm">-->
+          <div class="overflow-hidden bg-white shadow-sm sm:rounded-lg">
+            <div class="px-4 py-6 sm:px-6">
+              <h3 class="text-base/7 font-semibold text-gray-900">Attempt details</h3>
+              <p class="mt-1 max-w-2xl text-sm/6 text-gray-500">{{ attempt.attempt_id }}</p>
+            </div>
+            <div class="border-t border-gray-100">
+              <dl class="divide-y divide-gray-100">
+                <div class="px-4 py-6 sm:grid sm:grid-cols-3 sm:gap-4 sm:px-6">
+                  <dt class="text-sm font-medium text-gray-900">Outcome</dt>
+                  <dd class="mt-1 text-sm/6 text-gray-700 sm:col-span-2 sm:mt-0">{{ attempt.outcome() }}</dd>
+                </div>
+                <div class="px-4 py-6 sm:grid sm:grid-cols-3 sm:gap-4 sm:px-6">
+                  <dt class="text-sm font-medium text-gray-900">Worker hostname</dt>
+                  <dd class="mt-1 text-sm/6 text-gray-700 sm:col-span-2 sm:mt-0"><code>{{ attempt.worker_hostname | assigned_or("Unknown") }}</code></dd>
+                </div>
+                {% if let Some(runtime_ms) = attempt.runtime_ms %}
+                <div class="px-4 py-6 sm:grid sm:grid-cols-3 sm:gap-4 sm:px-6">
+                  <dt class="text-sm font-medium text-gray-900">Runtime</dt>
+                  <dd class="mt-1 text-sm/6 text-gray-700 sm:col-span-2 sm:mt-0">{{ **runtime_ms | human_duration_ms }}</dd>
+                </div>
+                {% endif %}
+                {% if let Some(memory_peak_bytes) = attempt.memory_peak_bytes %}
+                <div class="px-4 py-6 sm:grid sm:grid-cols-3 sm:gap-4 sm:px-6">
+                  <dt class="text-sm font-medium text-gray-900">Memory used</dt>
+                  <dd class="mt-1 text-sm/6 text-gray-700 sm:col-span-2 sm:mt-0">{{ **memory_peak_bytes | human_bytes }}</dd>
+                </div>
+                {% endif %}
+                {% if let Some(stderr) = attempt.stderr_tail && !stderr.is_empty() %}
+                <div class="px-4 py-6 sm:grid sm:grid-cols-3 sm:gap-4 sm:px-6">
+                  <dt class="text-sm font-medium text-gray-900">Stderr (excerpt)</dt>
+                  <dd class="mt-1 text-sm/6 text-gray-700 sm:col-span-2 sm:mt-0"><code>{{ stderr }}</code></dd>
+                </div>
+                {% endif %}
+                {% if let Some(stdout_path) = attempt.stdout_zst_path %}
+                <div class="px-4 py-6 sm:grid sm:grid-cols-3 sm:gap-4 sm:px-6">
+                  <dt class="text-sm font-medium text-gray-900">Stdout log</dt>
+                  <dd class="mt-1 text-sm/6 text-gray-700 sm:col-span-2 sm:mt-0"><a href="/job/{{ job.id }}/attempt/{{ attempt.attempt_id }}/stdout.txt" class="text-sm/6 font-medium text-indigo-600 hover:text-indigo-500">View</a></dd>
+                </div>
+                {% endif %}
+                {% if let Some(stderr_path) = attempt.stderr_zst_path %}
+                <div class="px-4 py-6 sm:grid sm:grid-cols-3 sm:gap-4 sm:px-6">
+                  <dt class="text-sm font-medium text-gray-900">Stderr log</dt>
+                  <dd class="mt-1 text-sm/6 text-gray-700 sm:col-span-2 sm:mt-0"><a href="/job/{{ job.id }}/attempt/{{ attempt.attempt_id }}/stderr.txt" class="text-sm/6 font-medium text-indigo-600 hover:text-indigo-500">View</a></dd>
+                </div>
+                {% endif %}
+              </dl>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </li>
+    {% endfor %}
+  </ul>
+</div>
+
+<!-- TODO: Link to parent job/child jobs -->
+<!-- TODO: Link to predecessors / successors -->
+
 {% endblock %}
