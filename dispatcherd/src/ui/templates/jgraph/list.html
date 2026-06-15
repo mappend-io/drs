@@ -32,10 +32,38 @@
       </svg>
     </div>
     <button-group>
-      <button aria-current="true">All</button>
-      <button>Active</button>
-      <button>Succeeded</button>
-      <button>Failed</button>
+      <button hx-get="/jgraph/all"
+              hx-include="#query"
+              hx-target="body"
+              hx-swap="innerHTML"
+              hx-push-url="true"
+              {% if category == "all" %}aria-current="true"{% endif %}>
+        All
+      </button>
+      <button hx-get="/jgraph/active"
+              hx-include="#query"
+              hx-target="body"
+              hx-swap="innerHTML"
+              hx-push-url="true"
+              {% if category == "active" %}aria-current="true"{% endif %}>
+        Active
+      </button>
+      <button hx-get="/jgraph/succeeded"
+              hx-include="#query"
+              hx-target="body"
+              hx-swap="innerHTML"
+              hx-push-url="true"
+              {% if category == "succeeded" %}aria-current="true"{% endif %}>
+        Succeeded
+      </button>
+      <button hx-get="/jgraph/failed"
+              hx-include="#query"
+              hx-target="body"
+              hx-swap="innerHTML"
+              hx-push-url="true"
+              {% if category == "failed" %}aria-current="true"{% endif %}>
+        Failed
+      </button>
     </button-group>
     <button-group>
       <button>

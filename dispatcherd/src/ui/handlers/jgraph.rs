@@ -3,14 +3,18 @@ use askama::Template;
 use axum::{
     Router,
     extract::{Path, Query, State},
-    response::{Html, IntoResponse},
+    response::{Html, IntoResponse, Redirect},
     routing::{delete, get, post},
 };
 use uuid::Uuid;
 
 pub fn router() -> Router<AppState> {
     Router::new()
-        .route("/", get(list))
+        .route("/", get(Redirect::to("/jgraph/all")))
+        .route("/all", get(all))
+        .route("/active", get(active))
+        .route("/succeeded", get(succeeded))
+        .route("/failed", get(failed))
         .route("/{id}", get(detail))
         .route("/{id}/part_jobs_table/{tab}", get(jobs_section_partial))
         .route("/{id}/pause_row", post(pause_jgraph_row))
@@ -18,13 +22,43 @@ pub fn router() -> Router<AppState> {
         .route("/{id}/destroy_row", delete(destroy_jgraph_row))
 }
 
-pub async fn list(
+pub async fn all(
     State(app_state): State<AppState>,
     Query(params): Query<crate::ui::views::jgraph::ListParams>,
 ) -> Result<impl IntoResponse, AppError> {
     let mut db = app_state.db_pool.get().await?;
     let tx = db.transaction().await?;
-    let view = crate::ui::views::jgraph::list(&tx, &params).await?;
+    let view = crate::ui::views::jgraph::list(&tx, &params, "all").await?;
+    Ok(Html(view.render()?))
+}
+
+pub async fn active(
+    State(app_state): State<AppState>,
+    Query(params): Query<crate::ui::views::jgraph::ListParams>,
+) -> Result<impl IntoResponse, AppError> {
+    let mut db = app_state.db_pool.get().await?;
+    let tx = db.transaction().await?;
+    let view = crate::ui::views::jgraph::list(&tx, &params, "active").await?;
+    Ok(Html(view.render()?))
+}
+
+pub async fn succeeded(
+    State(app_state): State<AppState>,
+    Query(params): Query<crate::ui::views::jgraph::ListParams>,
+) -> Result<impl IntoResponse, AppError> {
+    let mut db = app_state.db_pool.get().await?;
+    let tx = db.transaction().await?;
+    let view = crate::ui::views::jgraph::list(&tx, &params, "succeeded").await?;
+    Ok(Html(view.render()?))
+}
+
+pub async fn failed(
+    State(app_state): State<AppState>,
+    Query(params): Query<crate::ui::views::jgraph::ListParams>,
+) -> Result<impl IntoResponse, AppError> {
+    let mut db = app_state.db_pool.get().await?;
+    let tx = db.transaction().await?;
+    let view = crate::ui::views::jgraph::list(&tx, &params, "failed").await?;
     Ok(Html(view.render()?))
 }
 
