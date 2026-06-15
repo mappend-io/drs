@@ -14,6 +14,7 @@ pub struct JgraphListView {
     pub jgraphs: Vec<JgraphWithCounts>,
     pub label_filter: String,
     pub category: String,
+    pub context_id: Option<Uuid>,
 }
 
 fn default_limit() -> i64 {
@@ -26,6 +27,8 @@ pub struct ListParams {
     pub label: String,
     #[serde(default = "default_limit")]
     pub limit: i64,
+    #[serde(default)]
+    pub context_id: Option<Uuid>,
 }
 
 pub async fn list(
@@ -33,11 +36,12 @@ pub async fn list(
     params: &ListParams,
     category: &str,
 ) -> Result<JgraphListView, AppError> {
-    let jgraphs = get_jgraphs_with_counts(db, &params.label, params.limit, category).await?;
+    let jgraphs = get_jgraphs_with_counts(db, &params, category).await?;
     Ok(JgraphListView {
         category: category.to_string(),
         jgraphs,
-        label_filter: "".into(),
+        label_filter: params.label.clone(),
+        context_id: params.context_id,
     })
 }
 
@@ -260,14 +264,13 @@ fn jgraph_table_rows_row_to_jgraph_with_counts(
 
 pub async fn get_jgraphs_with_counts(
     db: &impl GenericClient,
-    label_filter: &str,
-    limit: i64,
+    params: &ListParams,
     category: &str,
 ) -> Result<Vec<JgraphWithCounts>, AppError> {
-    let filter = if label_filter.is_empty() {
+    let filter = if params.label.is_empty() {
         "%".to_string()
     } else {
-        format!("%{}%", label_filter)
+        format!("%{}%", params.label)
     };
 
     use api::object::JgraphState;
@@ -287,9 +290,10 @@ pub async fn get_jgraphs_with_counts(
         "SELECT * FROM ui_jgraph_table_rows
           WHERE ($1::text IS NULL OR label ILIKE $1)
             AND ($2::jgraph_state[] IS NULL OR state = ANY($2))
-          ORDER BY priority DESC, id DESC
-          LIMIT $3",
-        &[&filter, &states, &limit],
+            AND ($3::uuid IS NULL OR context_id = $3)
+          ORDER BY priority DESC, id ASC
+          LIMIT $4",
+        &[&filter, &states, &params.context_id, &params.limit],
     )
     .await?
     .iter()
