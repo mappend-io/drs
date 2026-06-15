@@ -5,7 +5,7 @@
     {% when Some with (cid) %}
         <a href="/context/{{ cid }}">{{ jgraph.context_label | assigned_or("Unnamed") }}</a>
     {% when None %}
-        None
+        -
     {% endmatch %}
     </td>
     <td>{{ jgraph.state }}</td>

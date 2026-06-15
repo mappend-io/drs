@@ -28,7 +28,7 @@
       </div>
       <div class="border-t border-gray-100 px-4 py-6 sm:col-span-1 sm:px-0">
         <dt class="text-sm/6 font-medium text-gray-900">Context</dt>
-        <dd class="mt-1 text-sm/6 text-gray-700 sm:mt-2">{{ context_label | assigned_or("None") }}</dd>
+        <dd class="mt-1 text-sm/6 text-gray-700 sm:mt-2">{{ context_label | assigned_or("-") }}</dd>
       </div>
       <div class="border-t border-gray-100 px-4 py-6 sm:col-span-1 sm:px-0">
         <dt class="text-sm/6 font-medium text-gray-900">Split?</dt>
@@ -74,7 +74,7 @@
           <div class="flex min-w-0 flex-1 justify-between space-x-4 pt-1.5">
             <div>
               {% if let Some(parent_job_id) = job.parent_job_id %}
-              <p class="text-sm text-gray-500">Created job from split parent <a href="/job/{{ parent_job_id }}" class="text-sm/6 font-medium text-indigo-600 hover:text-indigo-500">{{ parent_job_label | assigned_or("None") }}</a></p>
+              <p class="text-sm text-gray-500">Created job from split parent <a href="/job/{{ parent_job_id }}" class="text-sm/6 font-medium text-indigo-600 hover:text-indigo-500">{{ parent_job_label | assigned_or("-") }}</a></p>
               {% else %}
               <p class="text-sm text-gray-500">Created job as part of initial jgraph</p>
               {% endif %}

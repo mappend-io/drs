@@ -263,13 +263,13 @@ pub async fn get_jgraphs_with_counts(
     let filter = if label_filter.is_empty() {
         "%".to_string()
     } else {
-        format!("%{}%", label_filter) // TODO: is this safe, or injection?
+        format!("%{}%", label_filter)
     };
 
     db.query_cached(
         "SELECT * FROM ui_jgraph_table_rows
           WHERE ($1::text IS NULL OR label ILIKE $1)
-          ORDER BY priority DESC, id ASC
+          ORDER BY priority DESC, id DESC
           LIMIT $2",
         &[&filter, &limit],
     )

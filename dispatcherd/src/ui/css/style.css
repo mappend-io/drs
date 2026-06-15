@@ -10,6 +10,10 @@
 }
 
 @layer components {
+  html {
+    scrollbar-gutter: stable;
+  }
+
   table a {
     @apply text-sm/6 font-medium text-indigo-600 hover:text-indigo-500;
   }

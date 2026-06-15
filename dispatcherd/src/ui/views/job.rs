@@ -4,35 +4,33 @@ use crate::{AppError, api};
 use askama::Template;
 use chrono::{DateTime, Utc};
 use deadpool_postgres::GenericClient;
+use serde::Deserialize;
 use uuid::Uuid;
 
-#[derive(Template)]
-#[template(path = "job/list.html")]
-pub struct JobsView {
-    pub label_filter: String,
-    pub category: String,
+fn default_limit() -> i64 {
+    100
 }
 
-pub async fn list(_db: &impl GenericClient) -> Result<JobsView, AppError> {
-    Ok(JobsView {
-        label_filter: "".to_string(),
-        category: "failed".to_string(),
-    })
+#[derive(Deserialize)]
+pub struct ListParams {
+    #[serde(default)]
+    pub label: String,
+    #[serde(default = "default_limit")]
+    pub limit: i64,
 }
 
 pub struct ReadyJobRow {
     pub job_id: Uuid,
-    pub jgraph_id: Uuid,
+    pub _jgraph_id: Uuid,
     pub _context_id: Option<Uuid>,
     pub priority: i64,
-    pub _queued_at: DateTime<Utc>,
+    pub queued_at: DateTime<Utc>,
     pub _image: String,
     pub label: String,
-    pub bin: String,
+    pub _bin: String,
     pub _split: bool,
     pub max_memory_mb: i32,
-    pub _max_runtime_m: i32,
-    pub _attempt: i32,
+    pub max_runtime_m: i32,
     pub jgraph_label: String,
     pub context_label: Option<String>,
 }
@@ -43,7 +41,16 @@ pub struct ReadyJobsView {
     pub ready_jobs: Vec<ReadyJobRow>,
 }
 
-pub async fn ready_jobs(db: &impl GenericClient) -> Result<ReadyJobsView, AppError> {
+pub async fn ready_jobs(
+    db: &impl GenericClient,
+    params: &ListParams,
+) -> Result<ReadyJobsView, AppError> {
+    let filter = if params.label.is_empty() {
+        "%".to_string()
+    } else {
+        format!("%{}%", params.label)
+    };
+
     let ready_jobs = db.query_cached(
         "SELECT r.job_id, r.jgraph_id, r.priority, r.queued_at, r.image, r.bin, r.split, r.max_memory_mb, r.max_runtime_m,
                 j.label as job_label,
@@ -53,23 +60,23 @@ pub async fn ready_jobs(db: &impl GenericClient) -> Result<ReadyJobsView, AppErr
             LEFT JOIN job j ON j.id = r.job_id
             LEFT JOIN jgraph g ON g.id = r.jgraph_id
             LEFT JOIN context c ON c.id = g.context_id
+           WHERE ($1::text IS NULL OR j.label ILIKE $1)
            ORDER BY priority DESC, queued_at DESC, r.job_id DESC
-           LIMIT 100",
-            &[])
+           LIMIT $2",
+            &[&filter, &params.limit])
     .await?
     .into_iter()
     .map(|row| Ok::<_, AppError>(ReadyJobRow {
         job_id: row.try_get("job_id")?,
-        jgraph_id: row.try_get("jgraph_id")?,
+        _jgraph_id: row.try_get("jgraph_id")?,
         max_memory_mb: row.try_get("max_memory_mb")?,
-        _max_runtime_m: row.try_get("max_runtime_m")?,
+        max_runtime_m: row.try_get("max_runtime_m")?,
         _image: row.try_get("image")?,
-        bin: row.try_get("bin")?,
+        _bin: row.try_get("bin")?,
         _split: row.try_get("split")?,
         label: row.try_get("job_label")?,
-        _attempt: 0, // TODO
         priority: row.try_get("priority")?,
-        _queued_at: row.try_get("queued_at")?,
+        queued_at: row.try_get("queued_at")?,
         jgraph_label: row.try_get("jgraph_label")?,
         _context_id: row.try_get("context_id")?,
         context_label: row.try_get("context_label")?,
@@ -77,6 +84,62 @@ pub async fn ready_jobs(db: &impl GenericClient) -> Result<ReadyJobsView, AppErr
     .collect::<Result<Vec<_>, _>>()?;
 
     Ok(ReadyJobsView { ready_jobs })
+}
+
+pub struct RunningJobRow {
+    pub job_id: Uuid,
+    pub label: String,
+    pub worker_hostname: Option<String>,
+    pub _max_memory_mb: i32,
+    pub _max_runtime_m: i32,
+    pub jgraph_label: String,
+    pub context_label: Option<String>,
+    pub started_at: DateTime<Utc>,
+}
+
+#[derive(Template)]
+#[template(path = "job/running_jobs.html")]
+pub struct RunningJobsView {
+    pub running_jobs: Vec<RunningJobRow>,
+}
+
+pub async fn running_jobs(db: &impl GenericClient) -> Result<RunningJobsView, AppError> {
+    let running_jobs = db
+        .query_cached(
+            "SELECT r.job_id, r.jgraph_id,
+                -- r.max_memory_mb, r.max_runtime_m,
+                j.label as job_label,
+                g.label as jgraph_label, g.context_id,
+                c.label as context_label,
+                w.hostname as worker_hostname
+            FROM running_job r
+            LEFT JOIN job j ON j.id = r.job_id
+            LEFT JOIN jgraph g ON g.id = r.jgraph_id
+            LEFT JOIN context c ON c.id = g.context_id
+            LEFT JOIN worker w ON w.id = r.worker_id
+           ORDER BY r.started_at DESC, r.job_id DESC
+           LIMIT 100",
+            &[],
+        )
+        .await?
+        .into_iter()
+        .map(|row| {
+            Ok::<_, AppError>(RunningJobRow {
+                job_id: row.try_get("job_id")?,
+                //_max_memory_mb: row.try_get("max_memory_mb")?,
+                //_max_runtime_m: row.try_get("max_runtime_m")?,
+                _max_memory_mb: 0,
+                _max_runtime_m: 0,
+                label: row.try_get("job_label")?,
+                jgraph_label: row.try_get("jgraph_label")?,
+                context_label: row.try_get("context_label")?,
+                worker_hostname: row.try_get("worker_hostname")?,
+                started_at: row.try_get("started_at")?,
+            })
+        })
+        .collect::<Result<Vec<_>, _>>()?;
+
+    Ok(RunningJobsView { running_jobs })
 }
 
 pub struct FailedJobRow {

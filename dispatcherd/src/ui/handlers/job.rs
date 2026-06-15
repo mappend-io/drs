@@ -2,16 +2,16 @@ use crate::{AppError, AppState};
 use askama::Template;
 use axum::{
     Router,
-    extract::{Path, State},
-    response::{Html, IntoResponse},
+    extract::{Path, Query, State},
+    response::{Html, IntoResponse, Redirect},
     routing::get,
 };
 use uuid::Uuid;
 
 pub fn router() -> Router<AppState> {
     Router::new()
-        .route("/", get(list))
-        .route("/running", get(ready_jobs)) // TODO: Running
+        .route("/", get(Redirect::to("/job/running")))
+        .route("/running", get(running_jobs))
         .route("/ready", get(ready_jobs))
         .route("/failed", get(failed_jobs))
         .route("/{id}", get(job_detail))
@@ -19,17 +19,22 @@ pub fn router() -> Router<AppState> {
         .route("/{id}/attempt/{attempt_id}/stderr.txt", get(attempt_stderr))
 }
 
-pub async fn list(State(app_state): State<AppState>) -> Result<impl IntoResponse, AppError> {
+pub async fn ready_jobs(
+    State(app_state): State<AppState>,
+    Query(params): Query<crate::ui::views::job::ListParams>,
+) -> Result<impl IntoResponse, AppError> {
     let mut db = app_state.db_pool.get().await?;
     let tx = db.transaction().await?;
-    let view = crate::ui::views::job::list(&tx).await?;
+    let view = crate::ui::views::job::ready_jobs(&tx, &params).await?;
     Ok(Html(view.render()?))
 }
 
-pub async fn ready_jobs(State(app_state): State<AppState>) -> Result<impl IntoResponse, AppError> {
+pub async fn running_jobs(
+    State(app_state): State<AppState>,
+) -> Result<impl IntoResponse, AppError> {
     let mut db = app_state.db_pool.get().await?;
     let tx = db.transaction().await?;
-    let view = crate::ui::views::job::ready_jobs(&tx).await?;
+    let view = crate::ui::views::job::running_jobs(&tx).await?;
     Ok(Html(view.render()?))
 }
 
