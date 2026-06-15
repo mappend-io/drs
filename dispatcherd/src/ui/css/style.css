@@ -37,13 +37,19 @@
     @apply px-3 py-4 text-sm whitespace-nowrap text-gray-500;
   }
 
+  /* To fade rows while they are being swapped */
+  tr.htmx-swapping {
+    opacity: 0;
+    transition: opacity 500ms ease-out;
+  }
+
   button-group {
     @apply inline-flex;
 
     & button {
       @apply relative -ml-px inline-flex items-center;
       @apply bg-white px-3 py-2 text-sm;
-      @apply font-semibold text-gray-900 inset-ring-1;
+      @apply font-semibold text-gray-500 inset-ring-1;
       @apply inset-ring-gray-300 hover:bg-gray-50 focus:z-10;
     }
 
@@ -57,10 +63,11 @@
 
     & button[aria-current] {
       @apply bg-gray-200 hover:bg-gray-100;
+      @apply text-gray-900;
     }
 
     & button:disabled {
-      @apply opacity-20 cursor-not-allowed hover:bg-white;
+      @apply text-gray-200 opacity-100 cursor-not-allowed hover:bg-white;
     }
   }
 }

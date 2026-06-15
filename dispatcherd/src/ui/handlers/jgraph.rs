@@ -16,7 +16,6 @@ pub fn router() -> Router<AppState> {
         .route("/succeeded", get(succeeded))
         .route("/failed", get(failed))
         .route("/{id}", get(detail))
-        .route("/{id}/part_jobs_table/{tab}", get(jobs_section_partial))
         .route("/{id}/pause_row", post(pause_jgraph_row))
         .route("/{id}/start_row", post(start_jgraph_row))
         .route("/{id}/destroy_row", delete(destroy_jgraph_row))
@@ -69,16 +68,6 @@ pub async fn detail(
     let mut db = app_state.db_pool.get().await?;
     let tx = db.transaction().await?;
     let view = crate::ui::views::jgraph::detail(&tx, jgraph_id).await?;
-    Ok(Html(view.render()?))
-}
-
-pub async fn jobs_section_partial(
-    Path((jgraph_id, active_tab)): Path<(Uuid, String)>,
-    State(app_state): State<AppState>,
-) -> Result<impl IntoResponse, AppError> {
-    let mut db = app_state.db_pool.get().await?;
-    let tx = db.transaction().await?;
-    let view = crate::ui::views::jgraph::jobs_section_partial(&tx, jgraph_id, active_tab).await?;
     Ok(Html(view.render()?))
 }
 

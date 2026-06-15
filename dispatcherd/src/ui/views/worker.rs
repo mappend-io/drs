@@ -20,6 +20,7 @@ pub async fn list(app_state: AppState) -> Result<WorkerListView, AppError> {
                     swap_total_b, cpu_used_pct, memory_used_b, swap_used_b,
                     started_at, first_heartbeat_at, last_heartbeat_at
                FROM worker w
+              WHERE last_heartbeat_at > NOW() - INTERVAL '10 minutes'
               ORDER BY hostname ASC",
             &[],
         )

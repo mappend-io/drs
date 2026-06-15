@@ -8,7 +8,7 @@
     <td>{{ job.max_memory_mb }} MiB</td>
     <td>{{ job.max_runtime_m }} m</td>
     <td>{{ job.max_retries - job.retries_remaining }} / {{ job.max_retries }}</td>
-    <td>{{ job.max_reaps - job.reaps_remaining }} / {{ job.max_retries }}</td>
+    <td>{{ job.max_reaps - job.reaps_remaining }} / {{ job.max_reaps }}</td>
   </tr>
 {% endmacro %}
 
@@ -36,7 +36,7 @@
       </div>
       <div class="border-t border-gray-100 px-4 py-6 sm:col-span-1 sm:px-0">
         <dt class="text-sm/6 font-medium text-gray-900">Context</dt>
-        <dd class="mt-1 text-sm/6 text-gray-700 sm:mt-2">TODO</dd>
+        <dd class="mt-1 text-sm/6 text-gray-700 sm:mt-2">{{ context_label | assigned_or("-") }}</dd>
       </div>
       <div class="border-t border-gray-100 px-4 py-6 sm:col-span-1 sm:px-0">
         <dt class="text-sm/6 font-medium text-gray-900">Created at</dt>

@@ -16,6 +16,7 @@ pub struct JgraphListView {
     pub label_filter: String,
     pub category: String,
     pub context_id: Option<Uuid>,
+    pub context_filter_label: Option<String>,
 }
 
 fn default_limit() -> i64 {
@@ -38,12 +39,23 @@ pub async fn list(
     category: &str,
 ) -> Result<JgraphListView, AppError> {
     let jgraphs = get_jgraphs_with_counts(db, &params, category).await?;
+    let context_filter_label = match params.context_id {
+        Some(context_id) => Some(
+            repo::query::get_context(db, context_id)
+                .await?
+                .ok_or(AppError::NotFound)?
+                .label,
+        ),
+        None => None,
+    };
+
     Ok(JgraphListView {
         top_nav: "jgraphs",
         category: category.to_string(),
         jgraphs,
         label_filter: params.label.clone(),
         context_id: params.context_id,
+        context_filter_label,
     })
 }
 
@@ -52,6 +64,7 @@ pub async fn list(
 pub struct JgraphDetailView {
     pub top_nav: &'static str,
     pub jgraph: api::object::Jgraph,
+    pub context_label: Option<String>,
     pub jobs_ready: Vec<api::object::Job>,
     pub jobs_running: Vec<api::object::Job>,
     pub jobs_blocked: Vec<api::object::Job>,
@@ -79,6 +92,16 @@ pub async fn detail(
 
     let jobs = repo::query::get_jobs_for_jgraph(db, jgraph_id).await?;
 
+    let context_label = match jgraph.context_id {
+        Some(context_id) => Some(
+            repo::query::get_context(db, context_id)
+                .await?
+                .ok_or(AppError::NotFound)?
+                .label,
+        ),
+        None => None,
+    };
+
     let mut jobs_ready = vec![];
     let mut jobs_blocked = vec![];
     let mut jobs_running = vec![];
@@ -98,88 +121,12 @@ pub async fn detail(
     Ok(JgraphDetailView {
         top_nav: "jgraphs",
         jgraph,
+        context_label,
         jobs_ready,
         jobs_running,
         jobs_blocked,
         jobs_failed,
         jobs_succeeded,
-    })
-}
-
-pub struct PartJobsTableRow {
-    pub id: Uuid,
-    pub label: String,
-    pub _split: bool,
-    pub bin: String,
-    pub max_memory_mb: i32,
-    pub max_runtime_m: i32,
-    pub reaps_used: i32,
-    pub max_reaps: i32,
-    pub retries_used: i32,
-    pub max_retries: i32,
-}
-
-#[derive(Template)]
-#[template(path = "jgraph/partials/jobs_section.html")]
-pub struct JobsSectionPartial {
-    pub jgraph_id: Uuid,
-    pub tabs: Vec<String>,
-    pub active_tab: String,
-    pub jobs: Vec<PartJobsTableRow>,
-}
-
-pub async fn jobs_section_partial(
-    db: &impl GenericClient,
-    jgraph_id: Uuid,
-    active_tab: String,
-) -> Result<JobsSectionPartial, AppError> {
-    let job_state = match active_tab.as_str() {
-        "blocked" => Ok(api::object::JobState::Blocked),
-        "ready" => Ok(api::object::JobState::Ready),
-        "running" => Ok(api::object::JobState::Running),
-        "succeeded" => Ok(api::object::JobState::Succeeded),
-        "failed" => Ok(api::object::JobState::Failed),
-        _ => Err(AppError::BadRequest("Invalid tab name".into())),
-    }?;
-
-    let jobs = db
-        .query_cached(
-            "SELECT id, label, split, bin, max_memory_mb, max_runtime_m
-                   FROM job
-                  WHERE jgraph_id = $1
-                    AND state = $2
-                  ORDER BY id ASC",
-            &[&jgraph_id, &job_state],
-        )
-        .await?
-        .into_iter()
-        .map(|row| -> Result<_, AppError> {
-            Ok(PartJobsTableRow {
-                id: row.try_get(0)?,
-                label: row.try_get(1)?,
-                _split: row.try_get(2)?,
-                bin: row.try_get(3)?,
-                max_memory_mb: row.try_get(4)?,
-                max_runtime_m: row.try_get(5)?,
-                reaps_used: 999,   // TODO
-                max_reaps: 999,    // TODO
-                retries_used: 999, // TODO
-                max_retries: 999,  // TODO
-            })
-        })
-        .collect::<Result<Vec<_>, _>>()?;
-
-    Ok(JobsSectionPartial {
-        jgraph_id,
-        tabs: vec![
-            "blocked".into(),
-            "ready".into(),
-            "running".into(),
-            "succeeded".into(),
-            "failed".into(),
-        ],
-        active_tab,
-        jobs,
     })
 }
 
