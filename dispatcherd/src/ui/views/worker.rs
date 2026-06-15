@@ -7,6 +7,7 @@ use uuid::Uuid;
 #[derive(Template)]
 #[template(path = "worker/list.html")]
 pub struct WorkerListView {
+    pub top_nav: &'static str,
     pub workers: Vec<api::object::Worker>,
 }
 
@@ -43,20 +44,8 @@ pub async fn list(app_state: AppState) -> Result<WorkerListView, AppError> {
         })
         .collect::<Result<Vec<_>, AppError>>()?;
 
-    Ok(WorkerListView { workers })
-}
-
-#[derive(Template)]
-#[template(path = "context/detail.html")]
-pub struct ContextDetailView {
-    pub _context: api::object::Context,
-}
-
-pub async fn _detail(app_state: AppState, context_id: Uuid) -> Result<ContextDetailView, AppError> {
-    let mut db = app_state.db_pool.get().await?;
-    let tx = db.transaction().await?;
-    let context = repo::query::get_context(&tx, context_id)
-        .await?
-        .ok_or(AppError::NotFound)?;
-    Ok(ContextDetailView { _context: context })
+    Ok(WorkerListView {
+        top_nav: "workers",
+        workers,
+    })
 }

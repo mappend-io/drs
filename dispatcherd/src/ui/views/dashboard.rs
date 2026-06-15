@@ -5,10 +5,14 @@ use serde::{Deserialize, Serialize};
 
 #[derive(Template)]
 #[template(path = "dashboard/index.html")]
-pub struct DashboardIndexView {}
+pub struct DashboardIndexView {
+    pub top_nav: &'static str,
+}
 
 pub async fn index(_app_state: AppState) -> Result<DashboardIndexView, AppError> {
-    Ok(DashboardIndexView {})
+    Ok(DashboardIndexView {
+        top_nav: "dashboard",
+    })
 }
 
 // Note: this is deliberately point-in-time data only. Use prom metrics for anything else.

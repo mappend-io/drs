@@ -11,6 +11,7 @@ use uuid::Uuid;
 #[derive(Template)]
 #[template(path = "jgraph/list.html")]
 pub struct JgraphListView {
+    pub top_nav: &'static str,
     pub jgraphs: Vec<JgraphWithCounts>,
     pub label_filter: String,
     pub category: String,
@@ -38,6 +39,7 @@ pub async fn list(
 ) -> Result<JgraphListView, AppError> {
     let jgraphs = get_jgraphs_with_counts(db, &params, category).await?;
     Ok(JgraphListView {
+        top_nav: "jgraphs",
         category: category.to_string(),
         jgraphs,
         label_filter: params.label.clone(),
@@ -48,6 +50,7 @@ pub async fn list(
 #[derive(Template)]
 #[template(path = "jgraph/detail.html")]
 pub struct JgraphDetailView {
+    pub top_nav: &'static str,
     pub jgraph: api::object::Jgraph,
     pub jobs_ready: Vec<api::object::Job>,
     pub jobs_running: Vec<api::object::Job>,
@@ -93,6 +96,7 @@ pub async fn detail(
     }
 
     Ok(JgraphDetailView {
+        top_nav: "jgraphs",
         jgraph,
         jobs_ready,
         jobs_running,

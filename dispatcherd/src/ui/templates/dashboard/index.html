@@ -17,18 +17,22 @@
         <dt class="text-sm/6 font-medium text-gray-500">Running jobs</dt>
         <dd class="w-full flex-none text-3xl/10 font-medium tracking-tight text-gray-900"><span id="jobs-running">-</span></dd>
       </div>
+      <!--
       <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2 border-t border-gray-900/5 px-4 py-10 sm:px-6 lg:border-t-0 xl:px-8">
         <dt class="text-sm/6 font-medium text-gray-500">Failed Jobs (last 5m)</dt>
         <dd class="w-full flex-none text-3xl/10 font-medium tracking-tight text-gray-900"><span id="jobs-failed-last5m">-</span></dd>
       </div>
+      -->
       <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2 border-t border-gray-900/5 px-4 py-10 sm:px-6 lg:border-t-0 lg:border-l xl:px-8">
         <dt class="text-sm/6 font-medium text-gray-500">Job throughput (jobs/sec)</dt>
         <dd class="w-full flex-none text-3xl/10 font-medium tracking-tight text-gray-900"><span id="job-throughput">-</span></dd>
       </div>
+      <!--
       <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2 border-t border-gray-900/5 px-4 py-10 sm:px-6 lg:border-t-0 xl:px-8">
         <dt class="text-sm/6 font-medium text-gray-500">Running jgraphs</dt>
         <dd class="w-full flex-none text-3xl/10 font-medium tracking-tight text-gray-900"><span id="jgraphs-running">-</span></dd>
       </div>
+      -->
       <div class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-2 border-t border-gray-900/5 px-4 py-10 sm:border-l sm:px-6 lg:border-t-0 xl:px-8">
         <dt class="text-sm/6 font-medium text-gray-500">Workers</dt>
         <dd class="w-full flex-none text-3xl/10 font-medium tracking-tight text-gray-900"><span id="workers-active">-</span></dd>
@@ -50,10 +54,11 @@
 <script>
   function updateDashboard(snap) {
     document.getElementById("jobs-ready").textContent = snap.jobs_ready.toLocaleString();
-    document.getElementById("oldest-ready-job").textContent = formatAge(snap.oldest_ready_job_age_secs);
     document.getElementById("jobs-running").textContent = snap.jobs_running.toLocaleString();
     document.getElementById("job-throughput").textContent = (snap.jobs_completed_rolling_60s / 60.0).toLocaleString(undefined, { maximumFractionDigits: 2 });
     document.getElementById("workers-active").textContent = snap.workers_active.toLocaleString();
+    document.getElementById("jobs-failed-last5m").textContent = "!";
+    document.getElementById("jgraphs-running").textContent = "!";
   }
 
   function formatAge(seconds) {

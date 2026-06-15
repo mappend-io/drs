@@ -1,5 +1,5 @@
 use crate::repo::DbExt;
-use crate::{AppError, AppState, api, repo};
+use crate::{AppError, AppState};
 use askama::Template;
 use uuid::Uuid;
 
@@ -22,6 +22,7 @@ impl ContextListRow {
 #[derive(Template)]
 #[template(path = "context/list.html")]
 pub struct ContextListView {
+    pub top_nav: &'static str,
     pub contexts: Vec<ContextListRow>,
 }
 
@@ -55,20 +56,8 @@ pub async fn list(app_state: AppState) -> Result<ContextListView, AppError> {
         })
         .collect::<Result<Vec<_>, AppError>>()?;
 
-    Ok(ContextListView { contexts })
-}
-
-#[derive(Template)]
-#[template(path = "context/detail.html")]
-pub struct ContextDetailView {
-    pub _context: api::object::Context,
-}
-
-pub async fn _detail(app_state: AppState, context_id: Uuid) -> Result<ContextDetailView, AppError> {
-    let mut db = app_state.db_pool.get().await?;
-    let tx = db.transaction().await?;
-    let context = repo::query::get_context(&tx, context_id)
-        .await?
-        .ok_or(AppError::NotFound)?;
-    Ok(ContextDetailView { _context: context })
+    Ok(ContextListView {
+        top_nav: "contexts",
+        contexts,
+    })
 }

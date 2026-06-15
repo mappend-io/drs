@@ -38,6 +38,7 @@ pub struct ReadyJobRow {
 #[derive(Template)]
 #[template(path = "job/ready_jobs.html")]
 pub struct ReadyJobsView {
+    pub top_nav: &'static str,
     pub ready_jobs: Vec<ReadyJobRow>,
 }
 
@@ -83,7 +84,10 @@ pub async fn ready_jobs(
     }))
     .collect::<Result<Vec<_>, _>>()?;
 
-    Ok(ReadyJobsView { ready_jobs })
+    Ok(ReadyJobsView {
+        top_nav: "jobs",
+        ready_jobs,
+    })
 }
 
 pub struct RunningJobRow {
@@ -100,6 +104,7 @@ pub struct RunningJobRow {
 #[derive(Template)]
 #[template(path = "job/running_jobs.html")]
 pub struct RunningJobsView {
+    pub top_nav: &'static str,
     pub running_jobs: Vec<RunningJobRow>,
 }
 
@@ -108,6 +113,7 @@ pub async fn running_jobs(db: &impl GenericClient) -> Result<RunningJobsView, Ap
         .query_cached(
             "SELECT r.job_id, r.jgraph_id,
                 -- r.max_memory_mb, r.max_runtime_m,
+                r.started_at,
                 j.label as job_label,
                 g.label as jgraph_label, g.context_id,
                 c.label as context_label,
@@ -139,7 +145,10 @@ pub async fn running_jobs(db: &impl GenericClient) -> Result<RunningJobsView, Ap
         })
         .collect::<Result<Vec<_>, _>>()?;
 
-    Ok(RunningJobsView { running_jobs })
+    Ok(RunningJobsView {
+        top_nav: "jobs",
+        running_jobs,
+    })
 }
 
 pub struct FailedJobRow {
@@ -202,6 +211,7 @@ impl FailedJobRow {
 #[derive(Template)]
 #[template(path = "job/failed_jobs.html")]
 pub struct FailedJobsView {
+    pub top_nav: &'static str,
     pub failed_jobs: Vec<FailedJobRow>,
 }
 
@@ -253,7 +263,10 @@ pub async fn failed_jobs(db: &impl GenericClient) -> Result<FailedJobsView, AppE
         })
         .collect::<Result<Vec<_>, _>>()?;
 
-    Ok(FailedJobsView { failed_jobs })
+    Ok(FailedJobsView {
+        top_nav: "jobs",
+        failed_jobs,
+    })
 }
 
 pub struct JobAttemptDetailView {
@@ -303,6 +316,7 @@ impl JobAttemptDetailView {
 #[derive(Template)]
 #[template(path = "job/detail.html")]
 pub struct JobDetailView {
+    top_nav: &'static str,
     job: api::object::Job,
     jgraph_label: String,
     context_id: Option<Uuid>,
@@ -366,6 +380,7 @@ pub async fn detail(db: &impl GenericClient, job_id: Uuid) -> Result<JobDetailVi
         .collect::<Result<Vec<_>, _>>()?;
 
     Ok(JobDetailView {
+        top_nav: "jobs",
         job,
         jgraph_label: job_row.try_get("jgraph_label")?,
         context_id: job_row.try_get("context_id")?,
