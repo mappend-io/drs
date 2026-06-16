@@ -90,8 +90,8 @@ pub struct RunningJobRow {
     pub job_id: Uuid,
     pub label: String,
     pub worker_hostname: Option<String>,
-    pub _max_memory_mb: i32,
-    pub _max_runtime_m: i32,
+    pub max_memory_mb: i32,
+    pub max_runtime_m: i32,
     pub jgraph_label: String,
     pub context: String,
     pub started_at: DateTime<Utc>,
@@ -108,7 +108,7 @@ pub async fn running_jobs(db: &impl GenericClient) -> Result<RunningJobsView, Ap
     let running_jobs = db
         .query_cached(
             "SELECT r.job_id, r.jgraph_id,
-                -- r.max_memory_mb, r.max_runtime_m,
+                r.max_memory_mb, r.max_runtime_m,
                 r.started_at,
                 j.label as job_label,
                 g.label as jgraph_label, g.context,
@@ -126,10 +126,8 @@ pub async fn running_jobs(db: &impl GenericClient) -> Result<RunningJobsView, Ap
         .map(|row| {
             Ok::<_, AppError>(RunningJobRow {
                 job_id: row.try_get("job_id")?,
-                //_max_memory_mb: row.try_get("max_memory_mb")?,
-                //_max_runtime_m: row.try_get("max_runtime_m")?,
-                _max_memory_mb: 0,
-                _max_runtime_m: 0,
+                max_memory_mb: row.try_get("max_memory_mb")?,
+                max_runtime_m: row.try_get("max_runtime_m")?,
                 label: row.try_get("job_label")?,
                 jgraph_label: row.try_get("jgraph_label")?,
                 context: row.try_get("context")?,
@@ -153,6 +151,8 @@ pub struct FailedJobRow {
     pub label: String,
     pub _bin: String,
     pub _split: bool,
+    pub max_memory_mb: i32,
+    pub max_runtime_m: i32,
     pub memory_peak_bytes: Option<i64>,
     pub runtime_ms: Option<i64>,
     pub failure_reason: Option<api::object::FailureReason>,
@@ -212,6 +212,7 @@ pub async fn failed_jobs(db: &impl GenericClient) -> Result<FailedJobsView, AppE
     let failed_jobs = db
         .query_cached(
             "SELECT a.id, a.job_id, a.jgraph_id, a.worker_id, a.completed_at,
+                a.max_runtime_m, a.max_memory_mb,
                 a.runtime_ms, a.memory_peak_bytes, a.failure_reason,
                 a.stdout_zst_path, a.stderr_zst_path, a.stderr_tail,
                 j.label as job_label, j.bin, j.split,
@@ -242,6 +243,8 @@ pub async fn failed_jobs(db: &impl GenericClient) -> Result<FailedJobsView, AppE
                 failure_reason: row
                     .try_get::<_, Option<serde_json::Value>>("failure_reason")?
                     .and_then(|v| serde_json::from_value(v).ok()),
+                max_memory_mb: row.try_get("max_memory_mb")?,
+                max_runtime_m: row.try_get("max_runtime_m")?,
                 memory_peak_bytes: row.try_get("memory_peak_bytes")?,
                 runtime_ms: row.try_get("runtime_ms")?,
                 _stdout_zst_path: row.try_get("stdout_zst_path")?,
@@ -261,6 +264,8 @@ pub async fn failed_jobs(db: &impl GenericClient) -> Result<FailedJobsView, AppE
 
 pub struct JobAttemptDetailView {
     attempt_id: Uuid,
+    max_memory_mb: i32,
+    max_runtime_m: i32,
     memory_peak_bytes: Option<i64>,
     runtime_ms: Option<i64>,
     success: bool,
@@ -336,6 +341,7 @@ pub async fn detail(db: &impl GenericClient, job_id: Uuid) -> Result<JobDetailVi
     let attempts = db
         .query_cached(
             "SELECT a.id, a.worker_id, a.started_at, a.completed_at, a.success,
+                a.max_runtime_m, a.max_memory_mb,
                 a.runtime_ms, a.memory_peak_bytes, a.failure_reason,
                 a.stdout_zst_path, a.stderr_zst_path, a.stderr_tail,
                 w.hostname as worker_hostname
@@ -354,6 +360,8 @@ pub async fn detail(db: &impl GenericClient, job_id: Uuid) -> Result<JobDetailVi
                 _failure_reason: row
                     .try_get::<_, Option<serde_json::Value>>("failure_reason")?
                     .and_then(|v| serde_json::from_value(v).ok()),
+                max_memory_mb: row.try_get("max_memory_mb")?,
+                max_runtime_m: row.try_get("max_runtime_m")?,
                 memory_peak_bytes: row.try_get("memory_peak_bytes")?,
                 runtime_ms: row.try_get("runtime_ms")?,
                 stdout_zst_path: row.try_get("stdout_zst_path")?,

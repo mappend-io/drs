@@ -70,13 +70,17 @@ pub async fn return_failed_job(
     // Record the failed attempt
     db.execute_cached(
         "INSERT INTO job_attempt
-                (id, job_id, jgraph_id, worker_id, started_at, completed_at, success, runtime_ms, memory_peak_bytes, failure_reason, stdout_zst_path, stderr_zst_path, stderr_tail)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)",
+                (id, job_id, jgraph_id, worker_id, max_memory_mb, max_runtime_m,
+                 started_at, completed_at, success, runtime_ms, memory_peak_bytes,
+                 failure_reason, stdout_zst_path, stderr_zst_path, stderr_tail)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15)",
         &[
             &running_job_id,
             &rjob.job_id,
             &rjob.jgraph_id,
             &rjob.worker_id,
+            &rjob.next_max_memory_mb,
+            &rjob.next_max_runtime_m,
             &input.started_at,
             &input.completed_at,
             &false,
@@ -85,7 +89,7 @@ pub async fn return_failed_job(
             &reason_json,
             &stdout_zst_path,
             &stderr_zst_path,
-            &stderr_tail
+            &stderr_tail,
         ],
     )
     .await?;

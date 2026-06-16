@@ -51,13 +51,15 @@ pub async fn take_ready_job(
         // Insert into running queue
         db.execute_cached(
             "INSERT INTO running_job
-                    (id, job_id, jgraph_id, worker_id, last_heartbeat_at, started_at)
-             VALUES ($1, $2, $3, $4, $5, $6)",
+                    (id, job_id, jgraph_id, worker_id, max_memory_mb, max_runtime_m, last_heartbeat_at, started_at)
+             VALUES ($1, $2, $3, $4, $5, $6, $7, $8)",
             &[
                 &running_job_id,
                 &job.job_id,
                 &job.jgraph_id,
                 &job.worker_id,
+                &job.max_memory_mb,
+                &job.max_runtime_m,
                 &now,
                 &now,
             ],

@@ -102,8 +102,8 @@
               <div class="mt-1 text-gray-500">{{ job.worker_hostname | assigned_or("-") }}</div>
             </td>
             <td>
-              <div class="text-gray-900"><span class="text-gray-500">Memory:</span> {{ job.memory_peak_bytes.unwrap_or(0) | human_bytes }}</div>
-              <div class="mt-1 text-gray-900"><span class="text-gray-500">Runtime:</span> {{ job.runtime_ms.unwrap_or(0) | human_duration_ms }}</div>
+              <div class="text-gray-900"><span class="text-gray-500">Memory:</span> {{ job.memory_peak_bytes.unwrap_or(0) | human_bytes }} / {{ job.max_memory_mb }} MiB</div>
+              <div class="mt-1 text-gray-900"><span class="text-gray-500">Runtime:</span> {{ job.runtime_ms.unwrap_or(0) | human_duration_ms }} / {{ job.max_runtime_m }} m</div>
             </td>
             <td>{{ job.failed_at | human_timestamp }}</td>
           </tr>

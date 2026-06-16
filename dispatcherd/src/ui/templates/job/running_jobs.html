@@ -66,6 +66,8 @@
           <tr>
             <th scope="col">Job</th>
             <th scope="col" class="w-80">Worker</th>
+            <th scope="col" class="w-40">Max memory</th>
+            <th scope="col" class="w-40">Max runtime</th>
             <th scope="col" class="w-40">Started</th>
           </tr>
         </thead>
@@ -81,6 +83,8 @@
               </div>
             </td>
             <td>{{ job.worker_hostname | assigned_or("-") }}</td>
+            <td>{{ job.max_memory_mb }} MiB</td>
+            <td>{{ job.max_runtime_m }} m</td>
             <td>{{ job.started_at | time_ago }}</td>
           </tr>
           {% endfor %}

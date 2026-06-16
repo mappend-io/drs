@@ -19,6 +19,8 @@ pub async fn expire_orphan_jobs(
         jgraph_id: Uuid,
         worker_id: Uuid,
         started_at: DateTime<Utc>,
+        max_memory_mb: i32,
+        max_runtime_m: i32,
     }
 
     let mut jgraphs_to_settle = std::collections::HashSet::new();
@@ -33,7 +35,7 @@ pub async fn expire_orphan_jobs(
                  ORDER BY last_heartbeat_at ASC
                  LIMIT $2
               )
-             RETURNING id, job_id, jgraph_id, worker_id, started_at",
+             RETURNING id, job_id, jgraph_id, max_memory_mb, max_runtime_m, worker_id, started_at",
             &[&cutoff, &limit],
         )
         .await?
@@ -43,6 +45,8 @@ pub async fn expire_orphan_jobs(
                 id: row.try_get("id")?,
                 job_id: row.try_get("job_id")?,
                 jgraph_id: row.try_get("jgraph_id")?,
+                max_memory_mb: row.try_get("max_memory_mb")?,
+                max_runtime_m: row.try_get("max_runtime_m")?,
                 worker_id: row.try_get("worker_id")?,
                 started_at: row.try_get("started_at")?,
             })
@@ -84,13 +88,15 @@ pub async fn expire_orphan_jobs(
         // Record the failed attempt
         db.execute_cached(
                 "INSERT INTO job_attempt
-                        (id, job_id, jgraph_id, worker_id, started_at, completed_at, success, failure_reason)
-                 VALUES ($1, $2, $3, $4, $5, $6, $7, $8)",
+                        (id, job_id, jgraph_id, worker_id, max_memory_mb, max_runtime_m, started_at, completed_at, success, failure_reason)
+                 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)",
                         &[
                             &orphan.id,
                             &orphan.job_id,
                             &orphan.jgraph_id,
                             &orphan.worker_id,
+                            &orphan.max_memory_mb,
+                            &orphan.max_runtime_m,
                             &orphan.started_at,
                             &now,
                             &false,

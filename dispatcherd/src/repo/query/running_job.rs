@@ -9,10 +9,10 @@ pub async fn get_running_job(
     let stmt = db
         .prepare_cached(
             "SELECT r.id, r.job_id, r.jgraph_id, r.worker_id, r.started_at, r.last_heartbeat_at,
-                    j.next_max_memory_mb AS max_memory_mb, j.next_max_runtime_m AS max_runtime_m, j.image, j.bin, j.split
+                    r.max_memory_mb, r.max_runtime_m, j.image, j.bin, j.split
                 FROM running_job r
                 JOIN job j ON j.id = r.job_id
-                WHERE r.id = $1"
+                WHERE r.id = $1",
         )
         .await?;
     db.query_opt(&stmt, &[&id])

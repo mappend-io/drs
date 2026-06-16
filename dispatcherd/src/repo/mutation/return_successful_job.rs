@@ -33,9 +33,9 @@ pub async fn return_successful_job(
     let now = Utc::now();
 
     // Find the running job and it's details
-    let (job_id, jgraph_id, is_split, jgraph_state, jgraph_priority, worker_id) = db
+    let (job_id, jgraph_id, is_split, jgraph_state, jgraph_priority, worker_id, max_memory_mb, max_runtime_m) = db
         .query_opt_cached(
-            "SELECT r.job_id, r.jgraph_id, j.split, g.state, g.priority, r.worker_id
+            "SELECT r.job_id, r.jgraph_id, j.split, g.state, g.priority, r.worker_id, r.max_memory_mb, r.max_runtime_m
                FROM running_job r
                JOIN job j ON j.id = r.job_id
                JOIN jgraph g ON g.id = r.jgraph_id
@@ -52,6 +52,8 @@ pub async fn return_successful_job(
                 row.try_get::<_, JgraphState>(3)?,
                 row.try_get::<_, i64>(4)?,
                 row.try_get::<_, Uuid>(5)?,
+                row.try_get::<_, i32>(6)?,
+                row.try_get::<_, i32>(7)?,
             ))
         })
         .transpose()?
@@ -80,13 +82,15 @@ pub async fn return_successful_job(
     // Add a job_attempt
     db.execute_cached(
         "INSERT INTO job_attempt
-                (id, job_id, jgraph_id, worker_id, started_at, completed_at, success, runtime_ms, memory_peak_bytes, stdout_zst_path)
-         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)",
+                (id, job_id, jgraph_id, worker_id, max_memory_mb, max_runtime_m, started_at, completed_at, success, runtime_ms, memory_peak_bytes, stdout_zst_path)
+         VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)",
         &[
             &running_job_id,
             &job_id,
             &jgraph_id,
             &worker_id,
+            &max_memory_mb,
+            &max_runtime_m,
             &input.started_at,
             &input.completed_at,
             &true,
