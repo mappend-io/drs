@@ -12,7 +12,8 @@ pub fn router() -> Router<AppState> {
     Router::new()
         .route("/", get(Redirect::to("/jgraph/all")))
         .route("/all", get(all))
-        .route("/active", get(active))
+        .route("/running", get(running))
+        .route("/paused", get(paused))
         .route("/succeeded", get(succeeded))
         .route("/failed", get(failed))
         .route("/{id}", get(detail))
@@ -33,13 +34,23 @@ pub async fn all(
     Ok(Html(view.render()?))
 }
 
-pub async fn active(
+pub async fn running(
     State(app_state): State<AppState>,
     Query(params): Query<crate::ui::views::jgraph::ListParams>,
 ) -> Result<impl IntoResponse, AppError> {
     let mut db = app_state.db_pool.get().await?;
     let tx = db.transaction().await?;
-    let view = crate::ui::views::jgraph::list(&tx, &params, "active").await?;
+    let view = crate::ui::views::jgraph::list(&tx, &params, "running").await?;
+    Ok(Html(view.render()?))
+}
+
+pub async fn paused(
+    State(app_state): State<AppState>,
+    Query(params): Query<crate::ui::views::jgraph::ListParams>,
+) -> Result<impl IntoResponse, AppError> {
+    let mut db = app_state.db_pool.get().await?;
+    let tx = db.transaction().await?;
+    let view = crate::ui::views::jgraph::list(&tx, &params, "paused").await?;
     Ok(Html(view.render()?))
 }
 

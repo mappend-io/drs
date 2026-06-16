@@ -103,13 +103,21 @@ function confirmDestroy(id, label) {
               {% if category == "all" %}aria-current="true"{% endif %}>
         All
       </button>
-      <button hx-get="/jgraph/active"
+      <button hx-get="/jgraph/running"
               hx-include="#query, #context"
               hx-target="body"
               hx-swap="innerHTML"
               hx-push-url="true"
-              {% if category == "active" %}aria-current="true"{% endif %}>
-        Active
+              {% if category == "running" %}aria-current="true"{% endif %}>
+        Running
+      </button>
+      <button hx-get="/jgraph/paused"
+              hx-include="#query, #context"
+              hx-target="body"
+              hx-swap="innerHTML"
+              hx-push-url="true"
+              {% if category == "paused" %}aria-current="true"{% endif %}>
+        Paused
       </button>
       <button hx-get="/jgraph/succeeded"
               hx-include="#query, #context"

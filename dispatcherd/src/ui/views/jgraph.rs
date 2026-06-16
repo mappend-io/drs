@@ -201,12 +201,12 @@ pub async fn get_jgraphs_with_counts(
 
     use api::object::JgraphState;
     let states: Option<Vec<JgraphState>> = match category {
-        "active" => Some(vec![
+        "running" => Some(vec![
             JgraphState::Running,
             JgraphState::Pausing,
             JgraphState::Failing,
-            JgraphState::Paused,
         ]),
+        "paused" => Some(vec![JgraphState::Paused]),
         "succeeded" => Some(vec![JgraphState::Succeeded]),
         "failed" => Some(vec![JgraphState::Failed]),
         _ => None, // "all": no filter
