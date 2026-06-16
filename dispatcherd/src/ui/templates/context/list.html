@@ -3,6 +3,69 @@
 {% block title %}Contexts{% endblock %}
 
 {%- block content %}
+<el-dialog>
+  <dialog id="destroy-dialog" aria-labelledby="dialog-title" class="fixed inset-0 size-auto max-h-none max-w-none overflow-y-auto bg-transparent backdrop:bg-transparent">
+    <el-dialog-backdrop class="fixed inset-0 bg-gray-500/75 transition-opacity data-closed:opacity-0 data-enter:duration-300 data-enter:ease-out data-leave:duration-200 data-leave:ease-in"></el-dialog-backdrop>
+    <div tabindex="0" class="flex min-h-full items-end justify-center p-4 text-center focus:outline-none sm:items-center sm:p-0">
+      <el-dialog-panel class="relative transform overflow-hidden rounded-lg bg-white px-4 pt-5 pb-4 text-left shadow-xl transition-all data-closed:translate-y-4 data-closed:opacity-0 data-enter:duration-300 data-enter:ease-out data-leave:duration-200 data-leave:ease-in sm:my-8 sm:w-full sm:max-w-lg sm:p-6 data-closed:sm:translate-y-0 data-closed:sm:scale-95">
+        <div class="sm:flex sm:items-start">
+          <div class="mx-auto flex size-12 shrink-0 items-center justify-center rounded-full bg-red-100 sm:mx-0 sm:size-10">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true" class="size-6 text-red-600">
+              <path d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126ZM12 15.75h.007v.008H12v-.008Z" stroke-linecap="round" stroke-linejoin="round" />
+            </svg>
+          </div>
+          <div class="mt-3 text-center sm:mt-0 sm:ml-4 sm:text-left">
+            <h3 id="dialog-title" class="text-base font-semibold text-gray-900">Destroy context</h3>
+            <div class="mt-2">
+              <p class="text-sm text-gray-500">Are you sure you want to destroy all jgraphs with context <strong id="destroy-label"></strong>? This action cannot be undone.</p>
+            </div>
+          </div>
+        </div>
+        <div class="mt-5 sm:mt-4 sm:flex sm:flex-row-reverse">
+          <button type="button" id="destroy-confirm" class="inline-flex w-full justify-center rounded-md bg-red-600 px-3 py-2 text-sm font-semibold text-white shadow-xs hover:bg-red-500 sm:ml-3 sm:w-auto">Destroy</button>
+          <button type="button" command="close" commandfor="destroy-dialog" class="mt-3 inline-flex w-full justify-center rounded-md bg-white px-3 py-2 text-sm font-semibold text-gray-900 shadow-xs inset-ring-1 inset-ring-gray-300 hover:bg-gray-50 sm:mt-0 sm:w-auto">Cancel</button>
+        </div>
+      </el-dialog-panel>
+    </div>
+  </dialog>
+</el-dialog>
+
+<script>
+function confirmDestroy(label) {
+  document.getElementById('destroy-label').textContent = label;
+  const btn = document.getElementById('destroy-confirm');
+
+  const newBtn = btn.cloneNode(true);
+  btn.parentNode.replaceChild(newBtn, btn);
+
+  newBtn.disabled = false;
+  newBtn.textContent = 'Destroy';
+  document.querySelector('[commandfor="destroy-dialog"]').disabled = false;
+
+  newBtn.addEventListener('click', function() {
+      newBtn.disabled = true;
+      newBtn.innerHTML = `
+          <svg class="animate-spin size-5 text-white mr-3" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
+              <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
+              <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
+          </svg>
+          Destroying...
+      `;
+      document.querySelector('[commandfor="destroy-dialog"]').disabled = true;
+
+      htmx.ajax('DELETE', '/context/' + label + '/destroy_row', {
+          target: '#context-row-' + label,
+          swap: 'outerHTML swap:500ms'
+      }).then(function() {
+          document.getElementById('destroy-dialog').close();
+      });
+  });
+
+  document.getElementById('destroy-dialog').showModal();
+}
+</script>
+
+
 <div class="pb-5 sm:flex sm:items-center sm:justify-between">
   <h1 class="text-2xl/7 font-bold text-gray-900 sm:truncate sm:text-3xl sm:tracking-tight">Contexts</h1>
 </div>
@@ -13,51 +76,18 @@
       <table class="relative min-w-full divide-y divide-gray-300 table-fixed">
         <thead>
           <tr>
-            <th scope="col" class="w-2/12">Context</th>
+            <th scope="col" class="w-3/12">Context</th>
             <th scope="col">Progress</th>
-            <th scope="col" class="w-6">Paused</th>
-            <th scope="col" class="w-6">Running</th>
-            <th scope="col" class="w-6">Succeeded</th>
-            <th scope="col" class="w-6">Failed</th>
-            <th scope="col" class="w-5"><span class="sr-only">Actions</span></th>
+            <th scope="col" class="w-30">Paused</th>
+            <th scope="col" class="w-30">Running</th>
+            <th scope="col" class="w-30">Succeeded</th>
+            <th scope="col" class="w-30">Failed</th>
+            <th scope="col" class="w-20"><span class="sr-only">Actions</span></th>
           </tr>
         </thead>
         <tbody class="divide-y divide-gray-200">
           {%- for context in contexts %}
-          <tr id="context-row-{{ context.context }}" class="cursor-pointer hover:bg-gray-50" onclick="window.location='/jgraph/all?context={{ context.context }}'">
-            <td>
-              <a href="/jgraph/all?context={{ context.context }}">{{ context.context }}</a>
-            </td>
-            <td>
-              <div>
-                <div aria-hidden="true">
-                  <div class="overflow-hidden rounded-full bg-gray-200">
-                    <div style="width: {{ context.percent() }}%" class="h-2 rounded-full bg-green-700"></div>
-                  </div>
-                </div>
-              </div>
-            </td>
-            <td>{{ context.paused }}</td>
-            <td>{{ context.running }}</td>
-            <td>{{ context.succeeded }}</td>
-            <td>{{ context.failed }}</td>
-            <td>
-              <span class="isolate inline-flex rounded-md shadow-xs">
-                <button-group>
-                  <button>
-                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="size-4">
-                      <path fill-rule="evenodd" d="M4.5 5.653c0-1.427 1.529-2.33 2.779-1.643l11.54 6.347c1.295.712 1.295 2.573 0 3.286L7.28 19.99c-1.25.687-2.779-.217-2.779-1.643V5.653Z" clip-rule="evenodd" />
-                    </svg>
-                  </button>
-                  <button>
-                    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="size-4">
-                      <path fill-rule="evenodd" d="M16.5 4.478v.227a48.816 48.816 0 0 1 3.878.512.75.75 0 1 1-.256 1.478l-.209-.035-1.005 13.07a3 3 0 0 1-2.991 2.77H8.084a3 3 0 0 1-2.991-2.77L4.087 6.66l-.209.035a.75.75 0 0 1-.256-1.478A48.567 48.567 0 0 1 7.5 4.705v-.227c0-1.564 1.213-2.9 2.816-2.951a52.662 52.662 0 0 1 3.369 0c1.603.051 2.815 1.387 2.815 2.951Zm-6.136-1.452a51.196 51.196 0 0 1 3.273 0C14.39 3.05 15 3.684 15 4.478v.113a49.488 49.488 0 0 0-6 0v-.113c0-.794.609-1.428 1.364-1.452Zm-.355 5.945a.75.75 0 1 0-1.5.058l.347 9a.75.75 0 1 0 1.499-.058l-.346-9Zm5.48.058a.75.75 0 1 0-1.498-.058l-.347 9a.75.75 0 0 0 1.5.058l.345-9Z" clip-rule="evenodd" />
-                    </svg>
-                  </button>
-                </button-group>
-              </span>
-            </td>
-          </tr>
+            {% include "context/partials/row.html" %}
           {%- endfor %}
         </tbody>
       </table>

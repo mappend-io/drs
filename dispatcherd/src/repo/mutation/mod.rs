@@ -113,3 +113,10 @@ pub async fn destroy_jgraph(db: &impl GenericClient, id: Uuid) -> Result<bool, A
         .await?;
     Ok(rows > 0)
 }
+
+pub async fn destroy_context(db: &impl GenericClient, context: &str) -> Result<bool, AppError> {
+    let rows = db
+        .execute_cached("DELETE FROM jgraph WHERE context = $1", &[&context])
+        .await?;
+    Ok(rows > 0)
+}
