@@ -5,7 +5,6 @@ use chrono::{DateTime, Utc};
 use deadpool_postgres::GenericClient;
 use uuid::Uuid;
 
-pub use create_context::*;
 pub use create_jgraph::*;
 pub use expire_completed_jgraphs::*;
 pub use expire_old_workers::*;
@@ -18,7 +17,6 @@ pub use set_jgraph_priority::*;
 pub use start_jgraph::*;
 pub use take_ready_job::*;
 
-pub mod create_context;
 pub mod create_jgraph;
 pub mod expire_completed_jgraphs;
 pub mod expire_old_workers;
@@ -112,13 +110,6 @@ pub async fn settle_jgraph_state(
 pub async fn destroy_jgraph(db: &impl GenericClient, id: Uuid) -> Result<bool, AppError> {
     let rows = db
         .execute_cached("DELETE FROM jgraph WHERE id = $1", &[&id])
-        .await?;
-    Ok(rows > 0)
-}
-
-pub async fn destroy_context(db: &impl GenericClient, id: Uuid) -> Result<bool, AppError> {
-    let rows = db
-        .execute_cached("DELETE FROM context WHERE id = $1", &[&id])
         .await?;
     Ok(rows > 0)
 }

@@ -15,8 +15,7 @@ pub struct JgraphListView {
     pub jgraphs: Vec<JgraphWithCounts>,
     pub label_filter: String,
     pub category: String,
-    pub context_id: Option<Uuid>,
-    pub context_filter_label: Option<String>,
+    pub context_filter: Option<String>,
 }
 
 fn default_limit() -> i64 {
@@ -30,7 +29,7 @@ pub struct ListParams {
     #[serde(default = "default_limit")]
     pub limit: i64,
     #[serde(default)]
-    pub context_id: Option<Uuid>,
+    pub context: Option<String>,
 }
 
 pub async fn list(
@@ -39,23 +38,13 @@ pub async fn list(
     category: &str,
 ) -> Result<JgraphListView, AppError> {
     let jgraphs = get_jgraphs_with_counts(db, &params, category).await?;
-    let context_filter_label = match params.context_id {
-        Some(context_id) => Some(
-            repo::query::get_context(db, context_id)
-                .await?
-                .ok_or(AppError::NotFound)?
-                .label,
-        ),
-        None => None,
-    };
 
     Ok(JgraphListView {
         top_nav: "jgraphs",
         category: category.to_string(),
         jgraphs,
         label_filter: params.label.clone(),
-        context_id: params.context_id,
-        context_filter_label,
+        context_filter: params.context.clone(),
     })
 }
 
@@ -64,7 +53,6 @@ pub async fn list(
 pub struct JgraphDetailView {
     pub top_nav: &'static str,
     pub jgraph: api::object::Jgraph,
-    pub context_label: Option<String>,
     pub jobs_ready: Vec<api::object::Job>,
     pub jobs_running: Vec<api::object::Job>,
     pub jobs_blocked: Vec<api::object::Job>,
@@ -92,16 +80,6 @@ pub async fn detail(
 
     let jobs = repo::query::get_jobs_for_jgraph(db, jgraph_id).await?;
 
-    let context_label = match jgraph.context_id {
-        Some(context_id) => Some(
-            repo::query::get_context(db, context_id)
-                .await?
-                .ok_or(AppError::NotFound)?
-                .label,
-        ),
-        None => None,
-    };
-
     let mut jobs_ready = vec![];
     let mut jobs_blocked = vec![];
     let mut jobs_running = vec![];
@@ -121,7 +99,6 @@ pub async fn detail(
     Ok(JgraphDetailView {
         top_nav: "jgraphs",
         jgraph,
-        context_label,
         jobs_ready,
         jobs_running,
         jobs_blocked,
@@ -132,8 +109,7 @@ pub async fn detail(
 
 pub struct JgraphWithCounts {
     pub id: Uuid,
-    pub context_id: Option<Uuid>,
-    pub context_label: Option<String>,
+    pub context: String,
     pub label: String,
     pub state: api::object::JgraphState,
     pub priority: i64,
@@ -199,8 +175,7 @@ fn jgraph_table_rows_row_to_jgraph_with_counts(
 ) -> Result<JgraphWithCounts, AppError> {
     Ok(JgraphWithCounts {
         id: row.try_get("id")?,
-        context_id: row.try_get("context_id")?,
-        context_label: row.try_get("context_label")?,
+        context: row.try_get("context")?,
         label: row.try_get("label")?,
         state: row.try_get("state")?,
         priority: row.try_get("priority")?,
@@ -241,10 +216,10 @@ pub async fn get_jgraphs_with_counts(
         "SELECT * FROM ui_jgraph_table_rows
           WHERE ($1::text IS NULL OR label ILIKE $1)
             AND ($2::jgraph_state[] IS NULL OR state = ANY($2))
-            AND ($3::uuid IS NULL OR context_id = $3)
+            AND ($3::text IS NULL OR context = $3)
           ORDER BY priority DESC, id ASC
           LIMIT $4",
-        &[&filter, &states, &params.context_id, &params.limit],
+        &[&filter, &states, &params.context, &params.limit],
     )
     .await?
     .iter()

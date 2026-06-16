@@ -27,21 +27,10 @@ pub struct Config {
 
 #[derive(Clone, Debug, Subcommand)]
 pub enum Commands {
-    Context {
-        #[command(subcommand)]
-        command: ContextCommands,
-    },
     Jgraph {
         #[command(subcommand)]
         command: JgraphCommands,
     },
-}
-
-#[derive(Clone, Debug, Subcommand)]
-pub enum ContextCommands {
-    Create { label: String },
-    Get { id: Uuid },
-    List {},
 }
 
 #[derive(Clone, Debug, Args)]
@@ -60,7 +49,7 @@ pub struct JgraphDispatchArgs {
 
     /// Optional context to assign to dispatched jgraphs
     #[arg(long)]
-    pub context: Option<Uuid>,
+    pub context: Option<String>,
 
     #[arg(long, default_value_t = 0)]
     pub priority: i64,
@@ -106,7 +95,7 @@ pub enum JgraphCommands {
     },
     List {
         #[arg(long)]
-        context: Option<Uuid>,
+        context: Option<String>,
     },
     SetPriority {
         id: Uuid,

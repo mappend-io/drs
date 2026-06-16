@@ -3,13 +3,6 @@ use postgres_types::{FromSql, ToSql};
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
-#[derive(Clone, Debug, Deserialize, Serialize)]
-pub struct Context {
-    pub id: Uuid,
-    pub label: String,
-    pub created_at: DateTime<Utc>,
-}
-
 #[derive(
     Copy, Clone, Debug, Deserialize, Eq, PartialEq, Serialize, strum_macros::Display, ToSql, FromSql,
 )]
@@ -35,7 +28,7 @@ pub struct JgraphDefaults {
 #[derive(Clone, Debug, Deserialize, Serialize)]
 pub struct Jgraph {
     pub id: Uuid,
-    pub context_id: Option<Uuid>,
+    pub context: String,
     pub state: JgraphState,
     pub label: String,
     pub priority: i64,

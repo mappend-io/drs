@@ -22,7 +22,6 @@ pub struct ListParams {
 pub struct ReadyJobRow {
     pub job_id: Uuid,
     pub _jgraph_id: Uuid,
-    pub _context_id: Option<Uuid>,
     pub priority: i64,
     pub queued_at: DateTime<Utc>,
     pub _image: String,
@@ -32,7 +31,7 @@ pub struct ReadyJobRow {
     pub max_memory_mb: i32,
     pub max_runtime_m: i32,
     pub jgraph_label: String,
-    pub context_label: Option<String>,
+    pub context: String,
 }
 
 #[derive(Template)]
@@ -55,12 +54,10 @@ pub async fn ready_jobs(
     let ready_jobs = db.query_cached(
         "SELECT r.job_id, r.jgraph_id, r.priority, r.queued_at, r.image, r.bin, r.split, r.max_memory_mb, r.max_runtime_m,
                 j.label as job_label,
-                g.label as jgraph_label, g.context_id,
-                c.label as context_label
+                g.label as jgraph_label, g.context
             FROM ready_job r
             LEFT JOIN job j ON j.id = r.job_id
             LEFT JOIN jgraph g ON g.id = r.jgraph_id
-            LEFT JOIN context c ON c.id = g.context_id
            WHERE ($1::text IS NULL OR j.label ILIKE $1)
            ORDER BY priority DESC, queued_at DESC, r.job_id DESC
            LIMIT $2",
@@ -79,8 +76,7 @@ pub async fn ready_jobs(
         priority: row.try_get("priority")?,
         queued_at: row.try_get("queued_at")?,
         jgraph_label: row.try_get("jgraph_label")?,
-        _context_id: row.try_get("context_id")?,
-        context_label: row.try_get("context_label")?,
+        context: row.try_get("context")?,
     }))
     .collect::<Result<Vec<_>, _>>()?;
 
@@ -97,7 +93,7 @@ pub struct RunningJobRow {
     pub _max_memory_mb: i32,
     pub _max_runtime_m: i32,
     pub jgraph_label: String,
-    pub context_label: Option<String>,
+    pub context: String,
     pub started_at: DateTime<Utc>,
 }
 
@@ -115,13 +111,11 @@ pub async fn running_jobs(db: &impl GenericClient) -> Result<RunningJobsView, Ap
                 -- r.max_memory_mb, r.max_runtime_m,
                 r.started_at,
                 j.label as job_label,
-                g.label as jgraph_label, g.context_id,
-                c.label as context_label,
+                g.label as jgraph_label, g.context,
                 w.hostname as worker_hostname
             FROM running_job r
             LEFT JOIN job j ON j.id = r.job_id
             LEFT JOIN jgraph g ON g.id = r.jgraph_id
-            LEFT JOIN context c ON c.id = g.context_id
             LEFT JOIN worker w ON w.id = r.worker_id
            ORDER BY r.started_at DESC, r.job_id DESC
            LIMIT 100",
@@ -138,7 +132,7 @@ pub async fn running_jobs(db: &impl GenericClient) -> Result<RunningJobsView, Ap
                 _max_runtime_m: 0,
                 label: row.try_get("job_label")?,
                 jgraph_label: row.try_get("jgraph_label")?,
-                context_label: row.try_get("context_label")?,
+                context: row.try_get("context")?,
                 worker_hostname: row.try_get("worker_hostname")?,
                 started_at: row.try_get("started_at")?,
             })
@@ -155,7 +149,6 @@ pub struct FailedJobRow {
     pub attempt_id: Uuid,
     pub job_id: Uuid,
     pub jgraph_id: Uuid,
-    pub _context_id: Option<Uuid>,
     pub failed_at: DateTime<Utc>,
     pub label: String,
     pub _bin: String,
@@ -167,7 +160,7 @@ pub struct FailedJobRow {
     pub _stderr_zst_path: Option<String>,
     pub _stderr_tail: Option<String>,
     pub jgraph_label: String,
-    pub context_label: Option<String>,
+    pub context: String,
     pub _worker_id: Option<Uuid>,
     pub worker_hostname: Option<String>,
 }
@@ -222,13 +215,11 @@ pub async fn failed_jobs(db: &impl GenericClient) -> Result<FailedJobsView, AppE
                 a.runtime_ms, a.memory_peak_bytes, a.failure_reason,
                 a.stdout_zst_path, a.stderr_zst_path, a.stderr_tail,
                 j.label as job_label, j.bin, j.split,
-                g.label as jgraph_label, g.context_id,
-                c.label as context_label,
+                g.label as jgraph_label, g.context,
                 w.hostname as worker_hostname
               FROM job_attempt a
               LEFT JOIN job j ON j.id = a.job_id
               LEFT JOIN jgraph g ON g.id = a.jgraph_id
-              LEFT JOIN context c ON c.id = g.context_id
               LEFT JOIN worker w ON w.id = a.worker_id
              WHERE success = FALSE
              ORDER BY completed_at DESC
@@ -246,8 +237,7 @@ pub async fn failed_jobs(db: &impl GenericClient) -> Result<FailedJobsView, AppE
                 _split: row.try_get("split")?,
                 label: row.try_get("job_label")?,
                 jgraph_label: row.try_get("jgraph_label")?,
-                _context_id: row.try_get("context_id")?,
-                context_label: row.try_get("context_label")?,
+                context: row.try_get("context")?,
                 failed_at: row.try_get("completed_at")?,
                 failure_reason: row
                     .try_get::<_, Option<serde_json::Value>>("failure_reason")?
@@ -319,8 +309,7 @@ pub struct JobDetailView {
     top_nav: &'static str,
     job: api::object::Job,
     jgraph_label: String,
-    context_id: Option<Uuid>,
-    context_label: Option<String>,
+    context: String,
     parent_job_label: Option<String>,
     attempts: Vec<JobAttemptDetailView>,
 }
@@ -331,11 +320,10 @@ pub async fn detail(db: &impl GenericClient, job_id: Uuid) -> Result<JobDetailVi
             "SELECT j.id, j.jgraph_id, j.parent_job_id, j.state, j.uid, j.label, j.split, j.bin, j.image,
                 j.max_memory_mb, j.max_runtime_m, j.next_max_memory_mb, j.next_max_runtime_m, j.max_reaps, j.max_retries,
                 j.reaps_remaining, j.retries_remaining, j.last_runtime_ms, j.created_at, j.completed_at,
-                g.label as jgraph_label, c.id as context_id, c.label as context_label,
+                g.label as jgraph_label, g.context,
                 p.label as parent_job_label
               FROM job j
               LEFT JOIN jgraph g on g.id = j.jgraph_id
-              LEFT JOIN context c on c.id = g.context_id
               LEFT JOIN job p on p.id = j.parent_job_id
              WHERE j.id = $1",
             &[&job_id],
@@ -383,8 +371,7 @@ pub async fn detail(db: &impl GenericClient, job_id: Uuid) -> Result<JobDetailVi
         top_nav: "jobs",
         job,
         jgraph_label: job_row.try_get("jgraph_label")?,
-        context_id: job_row.try_get("context_id")?,
-        context_label: job_row.try_get("context_label")?,
+        context: job_row.try_get("context")?,
         parent_job_label: job_row.try_get("parent_job_label")?,
         attempts,
     })

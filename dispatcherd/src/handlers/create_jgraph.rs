@@ -55,7 +55,9 @@ pub async fn create_jgraph(
             id: jgraph_id,
             label: jgraph.label,
             priority: req.priority,
-            context_id: req.context_id,
+            // TODO: Clean this up, but I like jgraph object only having a non-option
+            // Maybe remove default from db and just do a check.
+            context: req.context.clone().unwrap_or("default".to_string()),
             defaults: req.defaults.clone(),
             state: api::object::JgraphState::Paused,
             created_at: Utc::now(),

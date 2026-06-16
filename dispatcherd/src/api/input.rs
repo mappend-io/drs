@@ -4,15 +4,9 @@ use std::collections::BTreeMap;
 use uuid::Uuid;
 
 #[derive(Debug, Deserialize, Clone, Hash, Serialize)]
-pub struct ContextCreate {
-    pub idempotency_token: Uuid,
-    pub label: String,
-}
-
-#[derive(Debug, Deserialize, Clone, Hash, Serialize)]
 pub struct JgraphCreate {
     pub idempotency_token: Uuid,
-    pub context_id: Option<Uuid>,
+    pub context: Option<String>,
     pub priority: i64,
     pub defaults: super::object::JgraphDefaults,
     pub start_immediately: bool,

@@ -16,9 +16,9 @@ pub struct Subsystem {
 
 impl IntoSubsystem<anyhow::Error> for Subsystem {
     async fn run(self, subsys: &mut SubsystemHandle) -> Result<()> {
-        let context_routes = Router::new()
-            .route("/", post(create_context))
-            .route("/{id}", get(get_context));
+        //let context_routes = Router::new()
+        //    .route("/", post(create_context))
+        //    .route("/{id}", get(get_context));
         // get list
         // post (to pause/resume/rename/change priority)
         //.route("/{id}", delete(delete_context));
@@ -39,7 +39,6 @@ impl IntoSubsystem<anyhow::Error> for Subsystem {
         let worker_routes = Router::new().route("/heartbeat", post(heartbeat_worker));
 
         let api_v1_routes = Router::new()
-            .nest("/context", context_routes)
             .nest("/jgraph", jgraph_routes)
             .nest("/queue", queue_routes)
             .nest("/attempt", attempt_routes)

@@ -13,7 +13,7 @@
       <table class="relative min-w-full divide-y divide-gray-300 table-fixed">
         <thead>
           <tr>
-            <th scope="col" class="w-2/12">Label</th>
+            <th scope="col" class="w-2/12">Context</th>
             <th scope="col">Progress</th>
             <th scope="col" class="w-6">Paused</th>
             <th scope="col" class="w-6">Running</th>
@@ -24,9 +24,9 @@
         </thead>
         <tbody class="divide-y divide-gray-200">
           {%- for context in contexts %}
-          <tr id="context-row-{{ context.id }}" class="cursor-pointer hover:bg-gray-50" onclick="window.location='/jgraph/all?context_id={{ context.id }}'">
+          <tr id="context-row-{{ context.context }}" class="cursor-pointer hover:bg-gray-50" onclick="window.location='/jgraph/all?context={{ context.context }}'">
             <td>
-              <a href="/jgraph/all?context_id={{ context.id }}">{{ context.label }}</a>
+              <a href="/jgraph/all?context={{ context.context }}">{{ context.context }}</a>
             </td>
             <td>
               <div>

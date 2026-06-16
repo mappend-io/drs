@@ -7,34 +7,7 @@ use uuid::Uuid;
 impl Commands {
     pub async fn run(&self, config: &Config, client: Client) -> Result<()> {
         match self {
-            Self::Context { command } => command.run(config, client.clone()).await,
             Self::Jgraph { command } => command.run(config, client.clone()).await,
-        }
-    }
-}
-
-impl ContextCommands {
-    pub async fn run(&self, _config: &Config, client: Client) -> Result<()> {
-        match self {
-            ContextCommands::Create { label } => {
-                let req = api::input::ContextCreate {
-                    idempotency_token: Uuid::now_v7(),
-                    label: label.clone(),
-                };
-                let res = client.create_context(req).await?;
-                let json = serde_json::to_string_pretty(&res)?;
-                println!("{json}");
-                Ok(())
-            }
-            ContextCommands::Get { id } => {
-                let res = client.get_context(*id).await?;
-                let json = serde_json::to_string_pretty(&res)?;
-                println!("{json}");
-                Ok(())
-            }
-            ContextCommands::List {} => {
-                todo!()
-            }
         }
     }
 }
@@ -70,7 +43,7 @@ impl JgraphCommands {
                 let res = client
                     .create_jgraph(api::input::JgraphCreate {
                         idempotency_token: Uuid::now_v7(),
-                        context_id: args.context,
+                        context: args.context,
                         jgraph,
                         priority: args.priority,
                         defaults: api::object::JgraphDefaults {

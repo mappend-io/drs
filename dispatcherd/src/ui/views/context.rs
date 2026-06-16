@@ -1,11 +1,9 @@
 use crate::repo::DbExt;
 use crate::{AppError, AppState};
 use askama::Template;
-use uuid::Uuid;
 
 pub struct ContextListRow {
-    pub id: Uuid,
-    pub label: String,
+    pub context: String,
     pub running: i64,
     pub paused: i64,
     pub failed: i64,
@@ -31,23 +29,21 @@ pub async fn list(app_state: AppState) -> Result<ContextListView, AppError> {
 
     let contexts = db
         .query_cached(
-            "SELECT c.id, c.label,
-                    COUNT(*) FILTER (WHERE g.state IN ('running')) AS running,
-                    COUNT(*) FILTER (WHERE g.state IN ('paused', 'pausing')) AS paused,
-                    COUNT(*) FILTER (WHERE g.state IN ('failed', 'failing')) AS failed,
-                    COUNT(*) FILTER (WHERE g.state IN ('succeeded')) AS succeeded
-               FROM context c
-               LEFT JOIN jgraph g ON g.context_id = c.id
-              GROUP BY c.id
-              ORDER BY c.label ASC",
+            "SELECT g.context,
+                COUNT(*) FILTER (WHERE g.state IN ('running')) AS running,
+                COUNT(*) FILTER (WHERE g.state IN ('paused', 'pausing')) AS paused,
+                COUNT(*) FILTER (WHERE g.state IN ('failed', 'failing')) AS failed,
+                COUNT(*) FILTER (WHERE g.state IN ('succeeded')) AS succeeded
+              FROM jgraph g
+             GROUP BY g.context
+             ORDER BY g.context ASC",
             &[],
         )
         .await?
         .iter()
         .map(|row| {
             Ok(ContextListRow {
-                id: row.try_get("id")?,
-                label: row.try_get("label")?,
+                context: row.try_get("context")?,
                 running: row.try_get("running")?,
                 paused: row.try_get("paused")?,
                 failed: row.try_get("failed")?,

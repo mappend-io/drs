@@ -11,7 +11,7 @@ pub async fn create_jgraphs(
 ) -> Result<(), AppError> {
     let now = Utc::now();
     let ids: Vec<_> = jgraphs.iter().map(|j| j.id).collect();
-    let context_ids: Vec<_> = jgraphs.iter().map(|j| j.context_id).collect();
+    let contexts: Vec<_> = jgraphs.iter().map(|j| j.context.clone()).collect();
     let labels: Vec<_> = jgraphs.iter().map(|j| j.label.clone()).collect();
     let priorities: Vec<_> = jgraphs.iter().map(|j| j.priority).collect();
     let default_images: Vec<_> = jgraphs.iter().map(|j| j.defaults.image.clone()).collect();
@@ -22,11 +22,11 @@ pub async fn create_jgraphs(
 
     db.execute_cached(
         "INSERT INTO jgraph
-                (id, context_id, state, label, priority, default_image, default_max_memory_mb,
+                (id, context, state, label, priority, default_image, default_max_memory_mb,
                 default_max_runtime_m, default_max_retries, max_job_reaps, created_at)
                 SELECT
                     id,
-                    context_id,
+                    context,
                     $1,                 -- state
                     label,
                     priority,
@@ -38,7 +38,7 @@ pub async fn create_jgraphs(
                     $2                  -- created_at
                   FROM UNNEST(
                     $3::uuid[],         -- id
-                    $4::uuid[],         -- context_id
+                    $4::text[],         -- context
                     $5::text[],         -- label
                     $6::bigint[],       -- priority
                     $7::text[],         -- default_image
@@ -48,7 +48,7 @@ pub async fn create_jgraphs(
                     $11::integer[]      -- max_job_reaps
                   ) AS t(
                     id,
-                    context_id,
+                    context,
                     label,
                     priority,
                     default_image,
@@ -60,7 +60,7 @@ pub async fn create_jgraphs(
             &JgraphState::Paused,
             &now,
             &ids,
-            &context_ids,
+            &contexts,
             &labels,
             &priorities,
             &default_images,

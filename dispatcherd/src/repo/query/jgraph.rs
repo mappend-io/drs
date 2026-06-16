@@ -7,7 +7,7 @@ use uuid::Uuid;
 fn row_to_jgraph(row: &Row) -> Result<api::object::Jgraph, AppError> {
     Ok(api::object::Jgraph {
         id: row.try_get("id")?,
-        context_id: row.try_get("context_id")?,
+        context: row.try_get("context")?,
         state: row.try_get("state")?,
         label: row.try_get("label")?,
         priority: row.try_get("priority")?,
@@ -26,7 +26,7 @@ fn row_to_jgraph(row: &Row) -> Result<api::object::Jgraph, AppError> {
 pub async fn get_jgraphs(db: &impl GenericClient) -> Result<Vec<api::object::Jgraph>, AppError> {
     let stmt = db
         .prepare_cached(
-            "SELECT id, context_id, state, label, priority, default_image, default_max_memory_mb, default_max_runtime_m, default_max_retries, max_job_reaps, created_at, completed_at
+            "SELECT id, context, state, label, priority, default_image, default_max_memory_mb, default_max_runtime_m, default_max_retries, max_job_reaps, created_at, completed_at
                FROM jgraph
            ORDER BY id DESC",
         ).await?;
@@ -43,7 +43,7 @@ pub async fn get_jgraph(
 ) -> Result<Option<api::object::Jgraph>, AppError> {
     let stmt = db
         .prepare_cached(
-            "SELECT id, context_id, state, label, priority, default_image, default_max_memory_mb, default_max_runtime_m, default_max_retries, max_job_reaps, created_at, completed_at
+            "SELECT id, context, state, label, priority, default_image, default_max_memory_mb, default_max_runtime_m, default_max_retries, max_job_reaps, created_at, completed_at
                FROM jgraph
               WHERE id = $1",
         ).await?;
