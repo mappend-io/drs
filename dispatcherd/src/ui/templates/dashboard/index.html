@@ -57,8 +57,8 @@
     document.getElementById("jobs-running").textContent = snap.jobs_running.toLocaleString();
     document.getElementById("job-throughput").textContent = (snap.jobs_completed_rolling_60s / 60.0).toLocaleString(undefined, { maximumFractionDigits: 2 });
     document.getElementById("workers-active").textContent = snap.workers_active.toLocaleString();
-    document.getElementById("jobs-failed-last5m").textContent = "!";
-    document.getElementById("jgraphs-running").textContent = "!";
+    //document.getElementById("jobs-failed-last5m").textContent = "!";
+    //document.getElementById("jgraphs-running").textContent = "!";
   }
 
   function formatAge(seconds) {

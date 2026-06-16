@@ -40,21 +40,6 @@ impl Client {
         }
     }
 
-    pub async fn create_context(
-        &self,
-        req: api::input::ContextCreate,
-    ) -> Result<api::object::Context> {
-        let url = format!("{}/{}", self.dispatcherd_url, "api/v1/context");
-        let res = self.client.post(url).json(&req).send().await?;
-        self.handle_response(res, "Could not create context").await
-    }
-
-    pub async fn get_context(&self, id: Uuid) -> Result<api::object::Context> {
-        let url = format!("{}/{}/{}", self.dispatcherd_url, "api/v1/context", id);
-        let res = self.client.get(url).send().await?;
-        self.handle_response(res, "Could not get context").await
-    }
-
     pub async fn create_jgraph(
         &self,
         req: api::input::JgraphCreate,

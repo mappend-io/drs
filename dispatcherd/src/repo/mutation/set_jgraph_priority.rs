@@ -8,7 +8,7 @@ pub async fn set_jgraph_priority(
     db: &impl GenericClient,
     id: Uuid,
     priority: i64,
-) -> Result<(), AppError> {
+) -> Result<i64, AppError> {
     // Update the jgraph priority unless it's terminal
     let affected = db
         .execute_cached(
@@ -36,5 +36,19 @@ pub async fn set_jgraph_priority(
     )
     .await?;
 
-    Ok(())
+    Ok(priority)
+}
+
+pub async fn bump_jgraph_priority(
+    db: &impl GenericClient,
+    id: Uuid,
+    amount: i64,
+) -> Result<i64, AppError> {
+    // Lock the row first when we get current value
+    let priority: i64 = db
+        .query_opt("SELECT priority FROM jgraph WHERE id=$1 FOR UPDATE", &[&id])
+        .await?
+        .ok_or(AppError::NotFound)?
+        .try_get("priority")?;
+    Ok(set_jgraph_priority(db, id, priority + amount).await?)
 }

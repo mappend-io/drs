@@ -34,9 +34,9 @@ pub async fn list(app_state: AppState) -> Result<ContextListView, AppError> {
                 COUNT(*) FILTER (WHERE g.state IN ('paused', 'pausing')) AS paused,
                 COUNT(*) FILTER (WHERE g.state IN ('failed', 'failing')) AS failed,
                 COUNT(*) FILTER (WHERE g.state IN ('succeeded')) AS succeeded
-              FROM jgraph g
-             GROUP BY g.context
-             ORDER BY g.context ASC",
+               FROM jgraph g
+              GROUP BY g.context
+              ORDER BY g.context ASC",
             &[],
         )
         .await?

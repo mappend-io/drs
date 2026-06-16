@@ -18,6 +18,8 @@ pub fn router() -> Router<AppState> {
         .route("/{id}", get(detail))
         .route("/{id}/pause_row", post(pause_jgraph_row))
         .route("/{id}/start_row", post(start_jgraph_row))
+        .route("/{id}/bump_priority_up", post(bump_priority_up))
+        .route("/{id}/bump_priority_down", post(bump_priority_down))
         .route("/{id}/destroy_row", delete(destroy_jgraph_row))
 }
 
@@ -94,6 +96,28 @@ pub async fn start_jgraph_row(
     let view = crate::ui::views::jgraph::jgraph_row(&tx, jgraph_id).await?;
     tx.commit().await?;
     Ok(Html(view.render()?))
+}
+
+pub async fn bump_priority_up(
+    Path(id): Path<Uuid>,
+    State(app_state): State<AppState>,
+) -> Result<String, AppError> {
+    let mut db = app_state.db_pool.get().await?;
+    let tx = db.transaction().await?;
+    let new_priority = crate::repo::mutation::bump_jgraph_priority(&tx, id, 1).await?;
+    tx.commit().await?;
+    Ok(new_priority.to_string())
+}
+
+pub async fn bump_priority_down(
+    Path(id): Path<Uuid>,
+    State(app_state): State<AppState>,
+) -> Result<String, AppError> {
+    let mut db = app_state.db_pool.get().await?;
+    let tx = db.transaction().await?;
+    let new_priority = crate::repo::mutation::bump_jgraph_priority(&tx, id, -1).await?;
+    tx.commit().await?;
+    Ok(new_priority.to_string())
 }
 
 pub async fn destroy_jgraph_row(

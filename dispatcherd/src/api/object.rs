@@ -16,6 +16,12 @@ pub enum JgraphState {
     Succeeded,
 }
 
+impl JgraphState {
+    pub fn terminal(&self) -> bool {
+        matches!(self, JgraphState::Succeeded | JgraphState::Failed)
+    }
+}
+
 #[derive(Clone, Debug, Deserialize, Hash, Serialize)]
 pub struct JgraphDefaults {
     pub image: String,

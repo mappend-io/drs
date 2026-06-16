@@ -43,7 +43,7 @@ impl JgraphCommands {
                 let res = client
                     .create_jgraph(api::input::JgraphCreate {
                         idempotency_token: Uuid::now_v7(),
-                        context: args.context,
+                        context: args.context.clone(),
                         jgraph,
                         priority: args.priority,
                         defaults: api::object::JgraphDefaults {
