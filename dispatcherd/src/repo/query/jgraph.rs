@@ -37,6 +37,24 @@ pub async fn get_jgraphs(db: &impl GenericClient) -> Result<Vec<api::object::Jgr
         .collect::<Result<Vec<_>, _>>()
 }
 
+pub async fn get_jgraphs_with_context(
+    db: &impl GenericClient,
+    context: &str,
+) -> Result<Vec<api::object::Jgraph>, AppError> {
+    let stmt = db
+        .prepare_cached(
+            "SELECT id, context, state, label, priority, default_image, default_max_memory_mb, default_max_runtime_m, default_max_retries, max_job_reaps, created_at, completed_at
+               FROM jgraph
+              WHERE context = $1
+           ORDER BY id DESC",
+        ).await?;
+    db.query(&stmt, &[&context])
+        .await?
+        .iter()
+        .map(row_to_jgraph)
+        .collect::<Result<Vec<_>, _>>()
+}
+
 pub async fn get_jgraph(
     db: &impl GenericClient,
     id: Uuid,

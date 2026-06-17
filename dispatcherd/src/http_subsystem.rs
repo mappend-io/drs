@@ -4,7 +4,7 @@ use crate::handlers::*;
 use anyhow::{Context, Result};
 use axum::{
     Router,
-    routing::{get, post},
+    routing::{delete, get, post},
 };
 use tokio_graceful_shutdown::{IntoSubsystem, SubsystemHandle};
 use tower_http::trace::TraceLayer;
@@ -16,12 +16,13 @@ pub struct Subsystem {
 
 impl IntoSubsystem<anyhow::Error> for Subsystem {
     async fn run(self, subsys: &mut SubsystemHandle) -> Result<()> {
-        //let context_routes = Router::new()
-        //    .route("/", post(create_context))
-        //    .route("/{id}", get(get_context));
-        // get list
-        // post (to pause/resume/rename/change priority)
-        //.route("/{id}", delete(delete_context));
+        let context_routes = Router::new()
+            .route("/", get(get_contexts))
+            .route("/{id}", get(get_context))
+            .route("/{id}/start", post(start_context))
+            .route("/{id}/pause", post(pause_context))
+            .route("/{id}/prioritize", post(prioritize_context))
+            .route("/{id}", delete(delete_context));
 
         let jgraph_routes = Router::new()
             .route("/", post(create_jgraph))
@@ -29,8 +30,8 @@ impl IntoSubsystem<anyhow::Error> for Subsystem {
             .route("/{id}", get(get_jgraph))
             .route("/{id}/prioritize", post(prioritize_jgraph))
             .route("/{id}/pause", post(pause_jgraph))
-            .route("/{id}/start", post(start_jgraph));
-        //     .route("/{id}", delete(delete_graph));
+            .route("/{id}/start", post(start_jgraph))
+            .route("/{id}", delete(delete_jgraph));
 
         let queue_routes = Router::new().route("/take", post(take_job));
 
@@ -39,6 +40,7 @@ impl IntoSubsystem<anyhow::Error> for Subsystem {
         let worker_routes = Router::new().route("/heartbeat", post(heartbeat_worker));
 
         let api_v1_routes = Router::new()
+            .nest("/context", context_routes)
             .nest("/jgraph", jgraph_routes)
             .nest("/queue", queue_routes)
             .nest("/attempt", attempt_routes)

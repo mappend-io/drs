@@ -7,7 +7,58 @@ use uuid::Uuid;
 impl Commands {
     pub async fn run(&self, config: &Config, client: Client) -> Result<()> {
         match self {
+            Self::Context { command } => command.run(config, client.clone()).await,
             Self::Jgraph { command } => command.run(config, client.clone()).await,
+        }
+    }
+}
+
+impl ContextCommands {
+    pub async fn run(&self, _config: &Config, client: Client) -> Result<()> {
+        match self {
+            ContextCommands::Start { name } => {
+                let res = client.start_context(&*name).await?;
+                let json = serde_json::to_string_pretty(&res)?;
+                println!("{json}");
+                Ok(())
+            }
+            ContextCommands::Pause { name, immediately } => {
+                let res = client.pause_context(&*name, *immediately).await?;
+                let json = serde_json::to_string_pretty(&res)?;
+                println!("{json}");
+                Ok(())
+            }
+            ContextCommands::Get { name } => {
+                let res = client.get_context(&*name).await?;
+                let json = serde_json::to_string_pretty(&res)?;
+                println!("{json}");
+                Ok(())
+            }
+            ContextCommands::List => {
+                let res = client.get_contexts().await?;
+                let json = serde_json::to_string_pretty(&res)?;
+                println!("{json}");
+                Ok(())
+            }
+            ContextCommands::SetPriority { name, priority } => {
+                let res = client
+                    .prioritize_context(
+                        &*name,
+                        api::input::JgraphPrioritize {
+                            priority: *priority,
+                        },
+                    )
+                    .await?;
+                let json = serde_json::to_string_pretty(&res)?;
+                println!("{json}");
+                Ok(())
+            }
+            ContextCommands::Delete { name } => {
+                let res = client.delete_context(&*name).await?;
+                let json = serde_json::to_string_pretty(&res)?;
+                println!("{json}");
+                Ok(())
+            }
         }
     }
 }
@@ -67,15 +118,14 @@ impl JgraphCommands {
             JgraphCommands::Start { id } => {
                 let res = client.start_jgraph(*id).await?;
                 let json = serde_json::to_string_pretty(&res)?;
-                // TODO: Maybe each arm should just return the response, which we'll print at the end?
                 println!("{json}");
                 Ok(())
             }
-            JgraphCommands::Pause {
-                id: _,
-                immediately: _,
-            } => {
-                todo!()
+            JgraphCommands::Pause { id, immediately } => {
+                let res = client.pause_jgraph(*id, *immediately).await?;
+                let json = serde_json::to_string_pretty(&res)?;
+                println!("{json}");
+                Ok(())
             }
             JgraphCommands::Get { id } => {
                 let res = client.get_jgraph(*id).await?;
@@ -90,6 +140,11 @@ impl JgraphCommands {
                 let res = client.prioritize_jgraph(*id, *priority).await?;
                 let json = serde_json::to_string_pretty(&res)?;
                 println!("{json}");
+                Ok(())
+            }
+            JgraphCommands::Delete { id } => {
+                let _ = client.delete_jgraph(*id).await?;
+                println!("{{}}");
                 Ok(())
             }
         }

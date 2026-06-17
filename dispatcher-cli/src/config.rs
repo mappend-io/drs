@@ -27,9 +27,36 @@ pub struct Config {
 
 #[derive(Clone, Debug, Subcommand)]
 pub enum Commands {
+    Context {
+        #[command(subcommand)]
+        command: ContextCommands,
+    },
     Jgraph {
         #[command(subcommand)]
         command: JgraphCommands,
+    },
+}
+
+#[derive(Clone, Debug, Subcommand)]
+pub enum ContextCommands {
+    Start {
+        name: String,
+    },
+    Pause {
+        name: String,
+        #[arg(long, default_value_t = false)]
+        immediately: bool,
+    },
+    Get {
+        name: String,
+    },
+    List,
+    SetPriority {
+        name: String,
+        priority: i64,
+    },
+    Delete {
+        name: String,
     },
 }
 
@@ -100,6 +127,9 @@ pub enum JgraphCommands {
     SetPriority {
         id: Uuid,
         priority: i64,
+    },
+    Delete {
+        id: Uuid,
     },
 }
 

@@ -40,6 +40,68 @@ impl Client {
         }
     }
 
+    async fn handle_empty_response(&self, res: reqwest::Response) -> Result<()> {
+        let status = res.status();
+        if status.is_success() {
+            Ok(())
+        } else {
+            let body = res
+                .text()
+                .await
+                .unwrap_or_else(|_| "No error message".to_string());
+            Err(anyhow!("Server error ({}): {}", status, body))
+        }
+    }
+
+    pub async fn get_contexts(&self) -> Result<Vec<String>> {
+        let url = format!("{}/{}", self.dispatcherd_url, "api/v1/context");
+        let res = self.client.get(url).send().await?;
+        self.handle_response(res, "Could not list contexts").await
+    }
+
+    pub async fn get_context(&self, name: &str) -> Result<Vec<Uuid>> {
+        let url = format!("{}/{}/{}", self.dispatcherd_url, "api/v1/context", name);
+        let res = self.client.get(url).send().await?;
+        self.handle_response(res, "Could not get context").await
+    }
+
+    pub async fn start_context(&self, name: &str) -> Result<Vec<Uuid>> {
+        let url = format!(
+            "{}/{}/{}/start",
+            self.dispatcherd_url, "api/v1/context", name
+        );
+        let res = self.client.post(url).send().await?;
+        self.handle_response(res, "Could not start context").await
+    }
+
+    pub async fn pause_context(&self, name: &str, _immediately: bool) -> Result<Vec<Uuid>> {
+        let url = format!(
+            "{}/{}/{}/pause",
+            self.dispatcherd_url, "api/v1/context", name
+        );
+        let res = self.client.post(url).send().await?;
+        self.handle_response(res, "Could not pause context").await
+    }
+
+    pub async fn prioritize_context(
+        &self,
+        name: &str,
+        req: api::input::JgraphPrioritize,
+    ) -> Result<api::output::ContextPrioritize> {
+        let url = format!(
+            "{}/{}/{}/prioritize",
+            self.dispatcherd_url, "api/v1/context", name
+        );
+        let res = self.client.post(url).json(&req).send().await?;
+        self.handle_response(res, "Could not pause context").await
+    }
+
+    pub async fn delete_context(&self, name: &str) -> Result<api::output::ContextDelete> {
+        let url = format!("{}/{}/{}", self.dispatcherd_url, "api/v1/context", name);
+        let res = self.client.delete(url).send().await?;
+        self.handle_response(res, "Could not delete context").await
+    }
+
     pub async fn create_jgraph(
         &self,
         req: api::input::JgraphCreate,
@@ -53,6 +115,12 @@ impl Client {
         let url = format!("{}/{}/{}/start", self.dispatcherd_url, "api/v1/jgraph", id);
         let res = self.client.post(url).send().await?;
         self.handle_response(res, "Could not start jgraph").await
+    }
+
+    pub async fn pause_jgraph(&self, id: Uuid, _immediately: bool) -> Result<api::object::Jgraph> {
+        let url = format!("{}/{}/{}/pause", self.dispatcherd_url, "api/v1/jgraph", id);
+        let res = self.client.post(url).send().await?;
+        self.handle_response(res, "Could not pause jgraph").await
     }
 
     pub async fn get_jgraph(&self, id: Uuid) -> Result<api::object::Jgraph> {
@@ -73,5 +141,11 @@ impl Client {
             .send()
             .await?;
         self.handle_response(res, "Could not set priority").await
+    }
+
+    pub async fn delete_jgraph(&self, id: Uuid) -> Result<()> {
+        let url = format!("{}/{}/{}", self.dispatcherd_url, "api/v1/jgraph", id);
+        let res = self.client.delete(url).send().await?;
+        self.handle_empty_response(res).await
     }
 }
