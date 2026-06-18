@@ -146,7 +146,7 @@ pub async fn running_jobs(db: &impl GenericClient) -> Result<RunningJobsView, Ap
 pub struct FailedJobRow {
     pub attempt_id: Uuid,
     pub job_id: Uuid,
-    pub jgraph_id: Uuid,
+    pub _jgraph_id: Uuid,
     pub failed_at: DateTime<Utc>,
     pub label: String,
     pub _bin: String,
@@ -166,23 +166,6 @@ pub struct FailedJobRow {
 }
 
 impl FailedJobRow {
-    fn reason_color(&self) -> &str {
-        if let Some(r) = &self.failure_reason {
-            use api::object::FailureReason;
-            match r {
-                FailureReason::Unknown(_) => "red",
-                FailureReason::Canceled => "gray",
-                FailureReason::MemoryExceeded => "red",
-                FailureReason::RuntimeExceeded => "purple",
-                FailureReason::NonEmptyStderr => "pink",
-                FailureReason::NonZeroExitCode(_) => "red",
-                FailureReason::Signal(_) => "indigo",
-            }
-        } else {
-            "gray"
-        }
-    }
-
     fn reason_excerpt(&self) -> String {
         if let Some(r) = &self.failure_reason {
             use api::object::FailureReason;
@@ -233,7 +216,7 @@ pub async fn retried_jobs(db: &impl GenericClient) -> Result<RetriedJobsView, Ap
             Ok::<_, AppError>(FailedJobRow {
                 attempt_id: row.try_get("id")?,
                 job_id: row.try_get("job_id")?,
-                jgraph_id: row.try_get("jgraph_id")?,
+                _jgraph_id: row.try_get("jgraph_id")?,
                 _bin: row.try_get("bin")?,
                 _split: row.try_get("split")?,
                 label: row.try_get("job_label")?,
@@ -295,7 +278,7 @@ pub async fn failed_jobs(db: &impl GenericClient) -> Result<FailedJobsView, AppE
             Ok::<_, AppError>(FailedJobRow {
                 attempt_id: row.try_get("id")?,
                 job_id: row.try_get("job_id")?,
-                jgraph_id: row.try_get("jgraph_id")?,
+                _jgraph_id: row.try_get("jgraph_id")?,
                 _bin: row.try_get("bin")?,
                 _split: row.try_get("split")?,
                 label: row.try_get("job_label")?,

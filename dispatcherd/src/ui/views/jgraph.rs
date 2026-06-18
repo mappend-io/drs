@@ -37,7 +37,7 @@ pub async fn list(
     params: &ListParams,
     category: &str,
 ) -> Result<JgraphListView, AppError> {
-    let jgraphs = get_jgraphs_with_counts(db, &params, category).await?;
+    let jgraphs = get_jgraphs_with_counts(db, params, category).await?;
 
     Ok(JgraphListView {
         top_nav: "jgraphs",
@@ -113,7 +113,7 @@ pub struct JgraphWithCounts {
     pub label: String,
     pub state: api::object::JgraphState,
     pub priority: i64,
-    pub created_at: DateTime<Utc>,
+    pub _created_at: DateTime<Utc>,
     pub ready: i64,
     pub running: i64,
     pub blocked: i64,
@@ -179,7 +179,7 @@ fn jgraph_table_rows_row_to_jgraph_with_counts(
         label: row.try_get("label")?,
         state: row.try_get("state")?,
         priority: row.try_get("priority")?,
-        created_at: row.try_get("created_at")?,
+        _created_at: row.try_get("created_at")?,
         ready: row.try_get("ready")?,
         running: row.try_get("running")?,
         blocked: row.try_get("blocked")?,

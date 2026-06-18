@@ -26,7 +26,6 @@ pub fn human_duration_ms(ms: i64, _env: &dyn Values) -> askama::Result<String> {
 #[askama::filter_fn]
 pub fn human_duration_m(m: i32, _env: &dyn Values) -> askama::Result<String> {
     let m_val = m.max(0) as u64;
-    println!("m: {}", m);
     let d = std::time::Duration::from_mins(m_val);
     Ok(humantime::format_duration(d).to_string())
 }

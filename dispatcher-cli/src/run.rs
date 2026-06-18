@@ -17,19 +17,19 @@ impl ContextCommands {
     pub async fn run(&self, _config: &Config, client: Client) -> Result<()> {
         match self {
             ContextCommands::Start { name } => {
-                let res = client.start_context(&*name).await?;
+                let res = client.start_context(name).await?;
                 let json = serde_json::to_string_pretty(&res)?;
                 println!("{json}");
                 Ok(())
             }
             ContextCommands::Pause { name, immediately } => {
-                let res = client.pause_context(&*name, *immediately).await?;
+                let res = client.pause_context(name, *immediately).await?;
                 let json = serde_json::to_string_pretty(&res)?;
                 println!("{json}");
                 Ok(())
             }
             ContextCommands::Get { name } => {
-                let res = client.get_context(&*name).await?;
+                let res = client.get_context(name).await?;
                 let json = serde_json::to_string_pretty(&res)?;
                 println!("{json}");
                 Ok(())
@@ -43,7 +43,7 @@ impl ContextCommands {
             ContextCommands::SetPriority { name, priority } => {
                 let res = client
                     .prioritize_context(
-                        &*name,
+                        name,
                         api::input::JgraphPrioritize {
                             priority: *priority,
                         },
@@ -54,7 +54,7 @@ impl ContextCommands {
                 Ok(())
             }
             ContextCommands::Delete { name } => {
-                let res = client.delete_context(&*name).await?;
+                let res = client.delete_context(name).await?;
                 let json = serde_json::to_string_pretty(&res)?;
                 println!("{json}");
                 Ok(())
@@ -143,7 +143,7 @@ impl JgraphCommands {
                 Ok(())
             }
             JgraphCommands::Delete { id } => {
-                let _ = client.delete_jgraph(*id).await?;
+                client.delete_jgraph(*id).await?;
                 println!("{{}}");
                 Ok(())
             }

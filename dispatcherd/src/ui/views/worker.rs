@@ -1,8 +1,7 @@
 use super::filters;
 use crate::repo::DbExt;
-use crate::{AppError, AppState, api, repo};
+use crate::{AppError, AppState, api};
 use askama::Template;
-use uuid::Uuid;
 
 #[derive(Template)]
 #[template(path = "worker/list.html")]

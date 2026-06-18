@@ -13,9 +13,8 @@ pub async fn start_context(
     let jgraphs = repo::query::get_jgraphs_with_context(&tx, &context).await?;
     let mut affected_ids = vec![];
     for jgraph in &jgraphs {
-        match repo::mutation::start_jgraph(&tx, jgraph.id).await {
-            Ok(_) => affected_ids.push(jgraph.id),
-            Err(_) => {}
+        if repo::mutation::start_jgraph(&tx, jgraph.id).await.is_ok() {
+            affected_ids.push(jgraph.id);
         }
     }
 

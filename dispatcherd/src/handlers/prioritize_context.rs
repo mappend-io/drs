@@ -14,9 +14,11 @@ pub async fn prioritize_context(
     let jgraphs = repo::query::get_jgraphs_with_context(&tx, &context).await?;
     let mut affected_jgraph_ids = vec![];
     for jgraph in &jgraphs {
-        match repo::mutation::set_jgraph_priority(&tx, jgraph.id, req.priority).await {
-            Ok(_) => affected_jgraph_ids.push(jgraph.id),
-            Err(_) => {}
+        if repo::mutation::set_jgraph_priority(&tx, jgraph.id, req.priority)
+            .await
+            .is_ok()
+        {
+            affected_jgraph_ids.push(jgraph.id);
         }
     }
 

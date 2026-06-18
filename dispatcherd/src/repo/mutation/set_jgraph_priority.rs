@@ -50,5 +50,5 @@ pub async fn bump_jgraph_priority(
         .await?
         .ok_or(AppError::NotFound)?
         .try_get("priority")?;
-    Ok(set_jgraph_priority(db, id, priority + amount).await?)
+    set_jgraph_priority(db, id, priority + amount).await
 }

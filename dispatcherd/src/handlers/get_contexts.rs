@@ -1,6 +1,6 @@
 use crate::{AppError, AppState, repo};
 use axum::Json;
-use axum::extract::{Path, State};
+use axum::extract::State;
 use axum::response::IntoResponse;
 
 pub async fn get_contexts(

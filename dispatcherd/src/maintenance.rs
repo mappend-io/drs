@@ -39,7 +39,7 @@ impl Subsystem {
     async fn maintenance(&self) -> Result<()> {
         let jgraph_expiration = Duration::from_std(self.app_state.config.jgraph_expiration)?;
         let orphan_job_timeout = Duration::from_std(self.app_state.config.orphan_job_expiration)?;
-        let worker_expiration = Duration::days(365);
+        let worker_expiration = Duration::days(7);
 
         let mut db = self.app_state.db_pool.get().await?;
         let tx = db.transaction().await?;
