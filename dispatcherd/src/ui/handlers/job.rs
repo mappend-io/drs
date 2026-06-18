@@ -13,6 +13,7 @@ pub fn router() -> Router<AppState> {
         .route("/", get(Redirect::to("/job/running")))
         .route("/running", get(running_jobs))
         .route("/ready", get(ready_jobs))
+        .route("/retried", get(retried_jobs))
         .route("/failed", get(failed_jobs))
         .route("/{id}", get(job_detail))
         .route("/{id}/attempt/{attempt_id}/stdout.txt", get(attempt_stdout))
@@ -35,6 +36,15 @@ pub async fn running_jobs(
     let mut db = app_state.db_pool.get().await?;
     let tx = db.transaction().await?;
     let view = crate::ui::views::job::running_jobs(&tx).await?;
+    Ok(Html(view.render()?))
+}
+
+pub async fn retried_jobs(
+    State(app_state): State<AppState>,
+) -> Result<impl IntoResponse, AppError> {
+    let mut db = app_state.db_pool.get().await?;
+    let tx = db.transaction().await?;
+    let view = crate::ui::views::job::retried_jobs(&tx).await?;
     Ok(Html(view.render()?))
 }
 

@@ -3,18 +3,31 @@ use humansize::{BINARY, format_size};
 
 #[askama::filter_fn]
 pub fn human_bytes(bytes: i64, _env: &dyn Values) -> askama::Result<String> {
-    Ok(format_size(bytes as u64, BINARY))
+    Ok(format_size(bytes.max(0) as u64, BINARY))
+}
+
+#[askama::filter_fn]
+pub fn human_mib(mib: i32, _env: &dyn Values) -> askama::Result<String> {
+    Ok(format_size((mib.max(0) << 20) as u64, BINARY))
 }
 
 #[askama::filter_fn]
 pub fn human_duration_ms(ms: i64, _env: &dyn Values) -> askama::Result<String> {
-    let ms_val = ms as u64;
+    let ms_val = ms.max(0) as u64;
     let d = if ms_val >= 60_000 {
         // Drop sub-second precision for anything over a minute
         std::time::Duration::from_secs(ms_val / 1000)
     } else {
         std::time::Duration::from_millis(ms_val)
     };
+    Ok(humantime::format_duration(d).to_string())
+}
+
+#[askama::filter_fn]
+pub fn human_duration_m(m: i32, _env: &dyn Values) -> askama::Result<String> {
+    let m_val = m.max(0) as u64;
+    println!("m: {}", m);
+    let d = std::time::Duration::from_mins(m_val);
     Ok(humantime::format_duration(d).to_string())
 }
 
@@ -40,4 +53,26 @@ pub fn time_ago(dt: &chrono::DateTime<chrono::Utc>, _env: &dyn Values) -> askama
         dt.format("%b %-d, %Y %H:%M:%S").to_string()
     };
     Ok(result)
+}
+
+#[askama::filter_fn]
+pub fn commas(val: &impl std::fmt::Display, _env: &dyn Values) -> askama::Result<String> {
+    let s = val.to_string();
+    let (int_part, dec_part) = match s.split_once('.') {
+        Some((i, d)) => (i, Some(d)),
+        None => (s.as_str(), None),
+    };
+
+    let formatted: String = int_part
+        .as_bytes()
+        .rchunks(3)
+        .rev()
+        .map(|chunk| std::str::from_utf8(chunk).unwrap())
+        .collect::<Vec<_>>()
+        .join(",");
+
+    match dec_part {
+        Some(d) => Ok(format!("{formatted}.{d}")),
+        None => Ok(formatted),
+    }
 }

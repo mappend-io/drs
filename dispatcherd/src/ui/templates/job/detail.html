@@ -36,11 +36,11 @@
       </div>
       <div class="border-t border-gray-100 px-4 py-6 sm:col-span-1 sm:px-0">
         <dt class="text-sm/6 font-medium text-gray-900">Max memory</dt>
-        <dd class="mt-1 text-sm/6 text-gray-700 sm:mt-2">{{ job.max_memory_mb }} MiB</dd>
+        <dd class="mt-1 text-sm/6 text-gray-700 sm:mt-2">{{ *job.max_memory_mb | human_mib }}</dd>
       </div>
       <div class="border-t border-gray-100 px-4 py-6 sm:col-span-1 sm:px-0">
         <dt class="text-sm/6 font-medium text-gray-900">Max runtime</dt>
-        <dd class="mt-1 text-sm/6 text-gray-700 sm:mt-2">{{ job.max_runtime_m }} m</dd>
+        <dd class="mt-1 text-sm/6 text-gray-700 sm:mt-2">{{ *job.max_runtime_m | human_duration_m }}</dd>
       </div>
       <div class="border-t border-gray-100 px-4 py-6 sm:col-span-2 sm:px-0">
         <dt class="text-sm/6 font-medium text-gray-900">Image</dt>
@@ -167,13 +167,13 @@
                 {% if let Some(runtime_ms) = attempt.runtime_ms %}
                 <div class="px-4 py-6 sm:grid sm:grid-cols-3 sm:gap-4 sm:px-6">
                   <dt class="text-sm font-medium text-gray-900">Runtime</dt>
-                  <dd class="mt-1 text-sm/6 text-gray-700 sm:col-span-2 sm:mt-0">{{ **runtime_ms | human_duration_ms }} / {{ attempt.max_runtime_m }}m</dd>
+                  <dd class="mt-1 text-sm/6 text-gray-700 sm:col-span-2 sm:mt-0">{{ **runtime_ms | human_duration_ms }} / {{ *attempt.max_runtime_m | human_duration_m }}</dd>
                 </div>
                 {% endif %}
                 {% if let Some(memory_peak_bytes) = attempt.memory_peak_bytes %}
                 <div class="px-4 py-6 sm:grid sm:grid-cols-3 sm:gap-4 sm:px-6">
                   <dt class="text-sm font-medium text-gray-900">Memory used</dt>
-                  <dd class="mt-1 text-sm/6 text-gray-700 sm:col-span-2 sm:mt-0">{{ **memory_peak_bytes | human_bytes }} / {{ attempt.max_memory_mb }} MiB</dd>
+                  <dd class="mt-1 text-sm/6 text-gray-700 sm:col-span-2 sm:mt-0">{{ **memory_peak_bytes | human_bytes }} / {{ *attempt.max_memory_mb | human_mib }}</dd>
                 </div>
                 {% endif %}
                 {% if let Some(stderr) = attempt.stderr_tail && !stderr.is_empty() %}

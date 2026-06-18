@@ -6,15 +6,23 @@
     <div>
       <div aria-hidden="true">
         <div class="overflow-hidden rounded-full bg-gray-200">
+          {% if context.failed == 0 && context.percent() >= 100 %}
           <div style="width: {{ context.percent() }}%" class="h-2 rounded-full bg-green-700"></div>
+          {% else if context.failed > 0 %}
+          <div style="width: {{ context.percent() }}%" class="h-2 rounded-full bg-red-700"></div>
+          {% else if context.running > 0 %}
+          <div style="width: {{ context.percent() }}%" class="h-2 rounded-full bg-blue-700"></div>
+          {% else %}
+          <div style="width: {{ context.percent() }}%" class="h-2 rounded-full bg-gray-700"></div>
+          {% endif %}
         </div>
       </div>
     </div>
   </td>
-  <td>{{ context.paused }}</td>
-  <td>{{ context.running }}</td>
-  <td>{{ context.succeeded }}</td>
-  <td>{{ context.failed }}</td>
+  <td>{{ context.paused | commas }}</td>
+  <td>{{ context.running | commas }}</td>
+  <td>{{ context.succeeded | commas }}</td>
+  <td>{{ context.failed | commas }}</td>
   <td>
     <span class="isolate inline-flex rounded-md shadow-xs">
       <button-group onclick="event.stopPropagation()">

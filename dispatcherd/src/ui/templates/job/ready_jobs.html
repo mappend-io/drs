@@ -42,6 +42,13 @@
               aria-current="true">
           Ready
       </button>
+      <button hx-get="/job/retried"
+              hx-include="#query"
+              hx-target="body"
+              hx-swap="innerHTML"
+              hx-push-url="true">
+          Retried
+      </button>
       <button hx-get="/job/failed"
               hx-include="#query"
               hx-target="body"
@@ -50,11 +57,13 @@
           Failed
       </button>
     </button-group>
+    <!--
     <button type="button" class="relative inline-flex items-center rounded-md bg-white px-3 py-2 text-sm font-semibold text-gray-900 inset-ring-1 inset-ring-gray-300 hover:bg-gray-50 focus:z-10">
       <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2.5" stroke="currentColor" class="size-4">
         <path stroke-linecap="round" stroke-linejoin="round" d="M16.023 9.348h4.992v-.001M2.985 19.644v-4.992m0 0h4.992m-4.993 0 3.181 3.183a8.25 8.25 0 0 0 13.803-3.7M4.031 9.865a8.25 8.25 0 0 1 13.803-3.7l3.181 3.182m0-4.991v4.99" />
       </svg>
     </button>
+    -->
   </div>
 </div>
 
@@ -83,8 +92,8 @@
               </div>
             </td>
             <td>{{ job.priority }}</td>
-            <td>{{ *(job.max_memory_mb as i64 * 1048576) | human_bytes }}</td>
-            <td>{{ *(job.max_runtime_m as i64 * 60 * 1000) | human_duration_ms }}</td>
+            <td>{{ *job.max_memory_mb | human_mib }}</td>
+            <td>{{ *job.max_runtime_m | human_duration_m }}</td>
             <td>{{ job.queued_at | time_ago }}</td>
           </tr>
           {% endfor %}

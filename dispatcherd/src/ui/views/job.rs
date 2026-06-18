@@ -202,6 +202,67 @@ impl FailedJobRow {
 }
 
 #[derive(Template)]
+#[template(path = "job/retried_jobs.html")]
+pub struct RetriedJobsView {
+    pub top_nav: &'static str,
+    pub failed_jobs: Vec<FailedJobRow>,
+}
+
+pub async fn retried_jobs(db: &impl GenericClient) -> Result<RetriedJobsView, AppError> {
+    let failed_jobs = db
+        .query_cached(
+            "SELECT a.id, a.job_id, a.jgraph_id, a.worker_id, a.completed_at,
+                a.max_runtime_m, a.max_memory_mb,
+                a.runtime_ms, a.memory_peak_bytes, a.failure_reason,
+                a.stdout_zst_path, a.stderr_zst_path, a.stderr_tail,
+                j.label as job_label, j.bin, j.split,
+                g.label as jgraph_label, g.context,
+                w.hostname as worker_hostname
+              FROM job_attempt a
+              LEFT JOIN job j ON j.id = a.job_id
+              LEFT JOIN jgraph g ON g.id = a.jgraph_id
+              LEFT JOIN worker w ON w.id = a.worker_id
+             WHERE success = FALSE
+             ORDER BY completed_at DESC
+             LIMIT 100",
+            &[],
+        )
+        .await?
+        .into_iter()
+        .map(|row| {
+            Ok::<_, AppError>(FailedJobRow {
+                attempt_id: row.try_get("id")?,
+                job_id: row.try_get("job_id")?,
+                jgraph_id: row.try_get("jgraph_id")?,
+                _bin: row.try_get("bin")?,
+                _split: row.try_get("split")?,
+                label: row.try_get("job_label")?,
+                jgraph_label: row.try_get("jgraph_label")?,
+                context: row.try_get("context")?,
+                failed_at: row.try_get("completed_at")?,
+                failure_reason: row
+                    .try_get::<_, Option<serde_json::Value>>("failure_reason")?
+                    .and_then(|v| serde_json::from_value(v).ok()),
+                max_memory_mb: row.try_get("max_memory_mb")?,
+                max_runtime_m: row.try_get("max_runtime_m")?,
+                memory_peak_bytes: row.try_get("memory_peak_bytes")?,
+                runtime_ms: row.try_get("runtime_ms")?,
+                _stdout_zst_path: row.try_get("stdout_zst_path")?,
+                _stderr_zst_path: row.try_get("stderr_zst_path")?,
+                _stderr_tail: row.try_get("stderr_tail")?,
+                _worker_id: row.try_get("worker_id")?,
+                worker_hostname: row.try_get("worker_hostname")?,
+            })
+        })
+        .collect::<Result<Vec<_>, _>>()?;
+
+    Ok(RetriedJobsView {
+        top_nav: "jobs",
+        failed_jobs,
+    })
+}
+
+#[derive(Template)]
 #[template(path = "job/failed_jobs.html")]
 pub struct FailedJobsView {
     pub top_nav: &'static str,
@@ -223,6 +284,7 @@ pub async fn failed_jobs(db: &impl GenericClient) -> Result<FailedJobsView, AppE
               LEFT JOIN jgraph g ON g.id = a.jgraph_id
               LEFT JOIN worker w ON w.id = a.worker_id
              WHERE success = FALSE
+               AND j.state = 'failed'
              ORDER BY completed_at DESC
              LIMIT 100",
             &[],

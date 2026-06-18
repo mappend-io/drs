@@ -5,8 +5,8 @@
     <td class="text-gray-900">
       <a href="/job/{{ job.id }}">{{ job.label }}</a>
     </td>
-    <td>{{ job.max_memory_mb }} MiB</td>
-    <td>{{ job.max_runtime_m }} m</td>
+    <td>{{ *job.max_memory_mb | human_mib }}</td>
+    <td>{{ *job.max_runtime_m | human_duration_m }}</td>
     <td>{{ job.max_retries - job.retries_remaining }} / {{ job.max_retries }}</td>
     <td>{{ job.max_reaps - job.reaps_remaining }} / {{ job.max_reaps }}</td>
   </tr>
