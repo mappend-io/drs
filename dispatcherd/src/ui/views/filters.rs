@@ -8,7 +8,7 @@ pub fn human_bytes(bytes: i64, _env: &dyn Values) -> askama::Result<String> {
 
 #[askama::filter_fn]
 pub fn human_mib(mib: i32, _env: &dyn Values) -> askama::Result<String> {
-    Ok(format_size((mib.max(0) << 20) as u64, BINARY))
+    Ok(format_size((mib.max(0) as u64) << 20, BINARY))
 }
 
 #[askama::filter_fn]
