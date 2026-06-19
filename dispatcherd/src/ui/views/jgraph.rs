@@ -5,7 +5,8 @@ use crate::{AppError, api};
 use askama::Template;
 use chrono::{DateTime, Utc};
 use deadpool_postgres::GenericClient;
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
+use std::collections::{HashMap, HashSet, VecDeque};
 use uuid::Uuid;
 
 #[derive(Template)]
@@ -104,6 +105,112 @@ pub async fn detail(
         jobs_blocked,
         jobs_failed,
         jobs_succeeded,
+    })
+}
+
+#[derive(Clone, Serialize)]
+struct DagNode {
+    id: Uuid,
+    label: String,
+    state: String,
+}
+
+#[derive(Clone, Serialize)]
+struct DagEdge {
+    from: Uuid,
+    to: Uuid,
+}
+
+#[derive(Clone, Serialize)]
+struct DagData {
+    nodes: Vec<DagNode>,
+    edges: Vec<DagEdge>,
+}
+
+#[derive(Template)]
+#[template(path = "jgraph/dag.html")]
+pub struct JgraphDagView {
+    pub top_nav: &'static str,
+    pub jgraph: api::object::Jgraph,
+    pub dag_json: String,
+}
+
+// Remove redundant edges to clean up graph presentation
+fn transitive_reduction(edges: &[DagEdge]) -> Vec<DagEdge> {
+    // Build adjacency list
+    let mut children: HashMap<Uuid, Vec<Uuid>> = HashMap::new();
+    for e in edges {
+        children.entry(e.from).or_default().push(e.to);
+    }
+
+    edges
+        .iter()
+        .filter(|edge| {
+            // BFS from edge.from, but skip the direct edge to edge.to
+            let mut visited = HashSet::new();
+            let mut queue = VecDeque::new();
+
+            for &child in children.get(&edge.from).unwrap_or(&vec![]) {
+                if child != edge.to {
+                    queue.push_back(child);
+                    visited.insert(child);
+                }
+            }
+
+            while let Some(node) = queue.pop_front() {
+                if node == edge.to {
+                    // Reachable without the direct edge, it's redundant
+                    return false;
+                }
+                for &child in children.get(&node).unwrap_or(&vec![]) {
+                    if visited.insert(child) {
+                        queue.push_back(child);
+                    }
+                }
+            }
+
+            // The node is not reachable any other way, so keep it
+            true
+        })
+        .cloned()
+        .collect()
+}
+
+pub async fn dag(db: &impl GenericClient, jgraph_id: Uuid) -> Result<JgraphDagView, AppError> {
+    let jgraph = repo::query::get_jgraph(db, jgraph_id)
+        .await?
+        .ok_or(AppError::NotFound)?;
+    let jobs = repo::query::get_jobs_for_jgraph(db, jgraph_id).await?;
+    let deps = repo::query::get_job_dependencies_for_jgraph(db, jgraph_id).await?;
+
+    let nodes: Vec<DagNode> = jobs
+        .iter()
+        .map(|j| DagNode {
+            id: j.id,
+            label: j.label.clone(),
+            state: j.state.to_string(),
+        })
+        .collect();
+
+    let edges: Vec<DagEdge> = deps
+        .iter()
+        .map(|d| DagEdge {
+            from: d.depends_on_job_id,
+            to: d.job_id,
+        })
+        .collect();
+
+    // HACK: We have a problem of way too many redundant edges.
+    // For now, eliminate them here to make the visual clearer.
+    // But fix them in the source to clean them up properly.
+    // And remove this, to make them apparent if they resurface.
+    let edges = transitive_reduction(&edges);
+
+    let dag_json = serde_json::to_string(&DagData { nodes, edges })?;
+    Ok(JgraphDagView {
+        top_nav: "jgraphs",
+        jgraph,
+        dag_json,
     })
 }
 

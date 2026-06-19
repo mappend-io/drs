@@ -17,6 +17,7 @@ pub fn router() -> Router<AppState> {
         .route("/succeeded", get(succeeded))
         .route("/failed", get(failed))
         .route("/{id}", get(detail))
+        .route("/{id}/dag", get(dag))
         .route("/{id}/pause_row", post(pause_jgraph_row))
         .route("/{id}/start_row", post(start_jgraph_row))
         .route("/{id}/bump_priority_up", post(bump_priority_up))
@@ -81,6 +82,16 @@ pub async fn detail(
     let mut db = app_state.db_pool.get().await?;
     let tx = db.transaction().await?;
     let view = crate::ui::views::jgraph::detail(&tx, jgraph_id).await?;
+    Ok(Html(view.render()?))
+}
+
+pub async fn dag(
+    Path(jgraph_id): Path<Uuid>,
+    State(app_state): State<AppState>,
+) -> Result<impl IntoResponse, AppError> {
+    let mut db = app_state.db_pool.get().await?;
+    let tx = db.transaction().await?;
+    let view = crate::ui::views::jgraph::dag(&tx, jgraph_id).await?;
     Ok(Html(view.render()?))
 }
 

@@ -65,3 +65,27 @@ pub async fn get_jobs_for_jgraph(
     .map(row_to_job)
     .collect::<Result<Vec<_>, _>>()
 }
+
+pub async fn get_job_dependencies_for_jgraph(
+    db: &impl GenericClient,
+    id: Uuid,
+) -> Result<Vec<api::object::JobDependency>, AppError> {
+    db.query_cached(
+        "SELECT d.job_id, d.depends_on_job_id, d.kind
+           FROM job_dependency d
+           LEFT JOIN job j ON j.id = d.job_id
+          WHERE j.jgraph_id = $1
+          ORDER BY d.job_id ASC",
+        &[&id],
+    )
+    .await?
+    .iter()
+    .map(|row| {
+        Ok(api::object::JobDependency {
+            job_id: row.try_get("job_id")?,
+            depends_on_job_id: row.try_get("depends_on_job_id")?,
+            kind: row.try_get("kind")?,
+        })
+    })
+    .collect::<Result<Vec<_>, _>>()
+}
