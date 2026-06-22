@@ -75,3 +75,33 @@ pub fn commas(val: &impl std::fmt::Display, _env: &dyn Values) -> askama::Result
         None => Ok(formatted),
     }
 }
+
+#[askama::filter_fn]
+pub fn heartbeat_status_bg(
+    last: &chrono::DateTime<chrono::Utc>,
+    _env: &dyn Values,
+) -> askama::Result<&'static str> {
+    let age = chrono::Utc::now() - *last;
+    Ok(if age < chrono::Duration::minutes(2) {
+        "bg-green-600/10"
+    } else if age < chrono::Duration::minutes(4) {
+        "bg-yellow-600/10"
+    } else {
+        "bg-gray-600/10"
+    })
+}
+
+#[askama::filter_fn]
+pub fn heartbeat_status_fg(
+    last: &chrono::DateTime<chrono::Utc>,
+    _env: &dyn Values,
+) -> askama::Result<&'static str> {
+    let age = chrono::Utc::now() - *last;
+    Ok(if age < chrono::Duration::minutes(2) {
+        "text-green-600"
+    } else if age < chrono::Duration::minutes(4) {
+        "text-yellow-600"
+    } else {
+        "text-gray-600"
+    })
+}

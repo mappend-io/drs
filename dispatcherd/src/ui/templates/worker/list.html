@@ -3,65 +3,80 @@
 {% block title %}Workers{% endblock %}
 
 {%- block content %}
-<div class="pb-5 sm:flex sm:items-center sm:justify-between">
-  <h1 class="text-2xl/7 font-bold text-gray-900 sm:truncate sm:text-3xl sm:tracking-tight">Workers <span class="text-gray-400">({{ workers.len() }})</span></h1>
-</div>
+<div hx-get="/worker/" hx-trigger="every 10s" hx-select="#workers-content" hx-swap="outerHTML" id="workers-content">
+  <div class="pb-5 sm:flex sm:items-center sm:justify-between">
+    <h1 class="text-2xl/7 font-bold text-gray-900 sm:truncate sm:text-3xl sm:tracking-tight">Workers <span class="text-gray-400">({{ workers.len() }})</span></h1>
+  </div>
 
-<div class="mt-8 flow-root">
-  <div class="-mx-4 -my-2 overflow-x-auto sm:-mx-6 lg:-mx-8">
-    <div class="inline-block min-w-full py-2 align-middle sm:px-6 lg:px-8">
-      <table class="relative min-w-full divide-y divide-gray-300 table-fixed">
-        <thead>
-          <tr>
-            <th scope="col" class="py-3.5">Hostname</th>
-            <th scope="col" class="w-1/8">OS</th>
-            <th scope="col" class="w-1/8">vCPUs</th>
-            <th scope="col" class="w-3/16">CPU used</th>
-            <th scope="col" class="w-3/16">Memory</th>
-            <th scope="col" class="w-1/8">Swap</th>
-          </tr>
-        </thead>
-        <tbody class="divide-y divide-gray-200">
-          {%- for worker in workers %}
-          <tr>
-            <td class="font-semibold text-gray-900">{{ worker.hostname | assigned_or("-") }}</td>
-            <td>{{ worker.os_version | assigned_or("-") }}</td>
-            <td>{{ worker.cpu_total | assigned_or("-") }}</td>
-            <td>
-              {% let percent = (worker.cpu_used_pct.unwrap_or(0.0) * 100.0).round() %}
-              <div title="{{ percent }}%" aria-hidden="true">
-                <div class="overflow-hidden rounded-full bg-gray-200">
-                  <div style="width: {{ percent }}%" class="h-2 rounded-full bg-green-700"></div>
+  <div class="mt-8 flow-root">
+    <div class="-mx-4 -my-2 overflow-x-auto sm:-mx-6 lg:-mx-8">
+      <div class="inline-block min-w-full py-2 align-middle sm:px-6 lg:px-8">
+        <table class="relative min-w-full divide-y divide-gray-300 table-fixed">
+          <thead>
+            <tr>
+              <th scope="col" class="py-3.5">Hostname</th>
+              <th scope="col" class="w-1/8">OS</th>
+              <th scope="col" class="w-1/8">vCPUs</th>
+              <th scope="col" class="w-3/16">CPU used</th>
+              <th scope="col" class="w-3/16">Memory</th>
+              <!--<th scope="col" class="w-1/8">Swap</th>-->
+              <th scope="col" class="w-1/8">Started</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-gray-200">
+            {%- for worker in workers %}
+            <tr>
+              <td class="font-semibold text-gray-900">
+                <div class="flex items-center justify-end gap-x-2 sm:justify-start">
+                  <div class="flex-none rounded-full p-1 {{ worker.last_heartbeat_at | heartbeat_status_bg }} {{ worker.last_heartbeat_at | heartbeat_status_fg }}">
+                    <div class="size-1.5 rounded-full bg-current"></div>
+                  </div>
+                  <div class="block text-gray-900">{{ worker.hostname | assigned_or("-") }}</div>
                 </div>
-              </div>
-            </td>
-            <td>
-              <div title="{{ percent }}% - {{ worker.memory_used_b.unwrap_or(0) | human_bytes }} / {{ worker.memory_total_b.unwrap_or(0) | human_bytes }}" aria-hidden="true">
-                {% let percent = (worker.memory_used_b.unwrap_or(0) as f32 / worker.memory_total_b.unwrap_or(1) as f32) * 100.0 %}
-                <div class="overflow-hidden rounded-full bg-gray-200">
-                  {% if percent < 75.0 %}
-                  <div style="width: {{ percent }}%" class="h-2 rounded-full bg-green-700"></div>
-                  {% else if percent < 90.0 %}
-                  <div style="width: {{ percent }}%" class="h-2 rounded-full bg-orange-500"></div>
-                  {% else %}
-                  <div style="width: {{ percent }}%" class="h-2 rounded-full bg-red-700"></div>
-                  {% endif %}
+              </td>
+              <td>{{ worker.os_version | assigned_or("-") }}</td>
+              <td>{{ worker.cpu_total | assigned_or("-") }}</td>
+              <td>
+                {% let percent = (worker.cpu_used_pct.unwrap_or(0.0) * 100.0).round() %}
+                <div title="{{ percent }}%" aria-hidden="true">
+                  <div class="overflow-hidden rounded-full bg-gray-200">
+                    <div style="width: {{ percent }}%" class="h-2 rounded-full bg-green-700"></div>
+                  </div>
                 </div>
-              </div>
-            </td>
-            <td>
-              {% let total = worker.swap_total_b.unwrap_or(0).max(1) %}
-              {% let percent = (worker.swap_used_b.unwrap_or(0) as f32 / total as f32) * 100.0 %}
-              <div title="{{ percent }}% - {{ worker.swap_used_b.unwrap_or(0) | human_bytes }} / {{ worker.swap_total_b.unwrap_or(0) | human_bytes }}" aria-hidden="true">
-                <div class="overflow-hidden rounded-full bg-gray-200">
-                  <div style="width: {{ percent }}%" class="h-2 rounded-full bg-red-700"></div>
+              </td>
+              <td>
+                <div title="{{ percent }}% - {{ worker.memory_used_b.unwrap_or(0) | human_bytes }} / {{ worker.memory_total_b.unwrap_or(0) | human_bytes }}" aria-hidden="true">
+                  {% let percent = (worker.memory_used_b.unwrap_or(0) as f32 / worker.memory_total_b.unwrap_or(1) as f32) * 100.0 %}
+                  <div class="overflow-hidden rounded-full bg-gray-200">
+                    {% if percent < 75.0 %}
+                    <div style="width: {{ percent }}%" class="h-2 rounded-full bg-green-700"></div>
+                    {% else if percent < 90.0 %}
+                    <div style="width: {{ percent }}%" class="h-2 rounded-full bg-orange-500"></div>
+                    {% else %}
+                    <div style="width: {{ percent }}%" class="h-2 rounded-full bg-red-700"></div>
+                    {% endif %}
+                  </div>
                 </div>
-              </div>
-            </td>
-          </tr>
-          {%- endfor %}
-        </tbody>
-      </table>
+              </td>
+              <!--
+              <td>
+                {% let total = worker.swap_total_b.unwrap_or(0).max(1) %}
+                {% let percent = (worker.swap_used_b.unwrap_or(0) as f32 / total as f32) * 100.0 %}
+                <div title="{{ percent }}% - {{ worker.swap_used_b.unwrap_or(0) | human_bytes }} / {{ worker.swap_total_b.unwrap_or(0) | human_bytes }}" aria-hidden="true">
+                  <div class="overflow-hidden rounded-full bg-gray-200">
+                    <div style="width: {{ percent }}%" class="h-2 rounded-full bg-red-700"></div>
+                  </div>
+                </div>
+              </td>
+              -->
+              <td>
+                {{ worker.started_at | time_ago }}
+              </td>
+            </tr>
+            {%- endfor %}
+          </tbody>
+        </table>
+      </div>
     </div>
   </div>
 </div>
