@@ -193,6 +193,11 @@ async fn graft_subgraph(
     split_job_id: Uuid,
     subgraph: &SplitJobs,
 ) -> Result<(), AppError> {
+    // An empty split result is as if no split happened, nothing to graft
+    if subgraph.jobs.is_empty() {
+        return Ok(());
+    }
+
     // TODO: add parent_job_id to job, will we ever use it? Maybe for a ui, or checks on uniqueness of label/uid?
     // Although we could do those uniqueness checks in the handler as a validation on the jgraph.
 
