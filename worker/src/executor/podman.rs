@@ -74,6 +74,7 @@ impl Executor for PodmanExecutor {
             "run".to_string(),
             "--rm".to_string(),
             format!("--volume={}:{}:rw", work_dir_str, work_dir_str),
+            "--env=SPLIT_JGRAPH_NAME=jgraph_split.jgraph.json".to_string(),
         ];
 
         podman_args.extend(self.extra_args.clone());
