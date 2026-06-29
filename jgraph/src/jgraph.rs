@@ -1,6 +1,9 @@
 use crate::Job;
 use serde::{Deserialize, Serialize};
-use std::collections::{BTreeMap, BTreeSet};
+use std::{
+    borrow::Cow,
+    collections::{BTreeMap, BTreeSet},
+};
 
 #[derive(Clone, Debug, Default, Deserialize, Serialize, Hash)]
 pub struct Jgraph {
@@ -137,12 +140,24 @@ impl Jgraph {
         if !errs.is_empty() { Err(errs) } else { Ok(()) }
     }
 
-    pub fn apply_variables(&mut self) -> Result<(), subst::Error> {
-        self.label = subst::substitute(&self.label, &self.variables)?;
+    pub fn apply_variables(&mut self) -> Result<(), shellexpand::LookupError<String>> {
+        self.label = Self::subst(&self.label, &self.variables)?;
         for job in &mut self.jobs {
-            job.label = subst::substitute(&job.label, &self.variables)?;
-            job.bin = subst::substitute(&job.bin, &self.variables)?;
+            job.label = Self::subst(&job.label, &self.variables)?;
+            job.bin = Self::subst(&job.bin, &self.variables)?;
         }
         Ok(())
+    }
+
+    fn subst(
+        input: &str,
+        vars: &BTreeMap<String, String>,
+    ) -> Result<String, shellexpand::LookupError<String>> {
+        shellexpand::env_with_context(input, |var: &str| {
+            vars.get(var)
+                .map(|v| Some(Cow::Owned(v.clone())))
+                .ok_or(format!("Unknown variable: {var}"))
+        })
+        .map(|c| c.into_owned())
     }
 }
