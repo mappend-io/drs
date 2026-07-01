@@ -117,7 +117,7 @@ pub async fn running_jobs(db: &impl GenericClient) -> Result<RunningJobsView, Ap
             LEFT JOIN job j ON j.id = r.job_id
             LEFT JOIN jgraph g ON g.id = r.jgraph_id
             LEFT JOIN worker w ON w.id = r.worker_id
-           ORDER BY r.started_at DESC, r.job_id DESC
+           ORDER BY r.started_at ASC, r.job_id ASC
            LIMIT 100",
             &[],
         )
