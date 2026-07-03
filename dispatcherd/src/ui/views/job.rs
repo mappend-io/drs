@@ -353,6 +353,15 @@ impl JobAttemptDetailView {
     }
 }
 
+pub enum JobCurrentState {
+    WaitingForJgraphToStart,
+    Blocked,
+    InReadyQueue,
+    Running { started_at: DateTime<Utc> },
+    Succeeded,
+    PermanentlyFailed,
+}
+
 #[derive(Template)]
 #[template(path = "job/detail.html")]
 pub struct JobDetailView {
@@ -362,6 +371,7 @@ pub struct JobDetailView {
     context: String,
     parent_job_label: Option<String>,
     attempts: Vec<JobAttemptDetailView>,
+    current_state: JobCurrentState,
 }
 
 pub async fn detail(db: &impl GenericClient, job_id: Uuid) -> Result<JobDetailView, AppError> {
@@ -420,6 +430,31 @@ pub async fn detail(db: &impl GenericClient, job_id: Uuid) -> Result<JobDetailVi
         })
         .collect::<Result<Vec<_>, _>>()?;
 
+    let jgraph = crate::repo::query::get_jgraph(db, job.jgraph_id)
+        .await?
+        .ok_or(AppError::NotFound)?;
+    let running_job =
+        crate::repo::query::running_job::get_running_job_by_job_id(db, job.id).await?;
+
+    // Reason about the current state of the job to show at the bottom of the timeline
+    let current_state = match job.state {
+        api::object::JobState::Blocked => JobCurrentState::Blocked,
+        api::object::JobState::Ready => {
+            if matches!(jgraph.state, api::object::JgraphState::Running) {
+                JobCurrentState::InReadyQueue
+            } else {
+                JobCurrentState::WaitingForJgraphToStart
+            }
+        }
+        api::object::JobState::Running => running_job
+            .map(|r| JobCurrentState::Running {
+                started_at: r.started_at,
+            })
+            .unwrap_or(JobCurrentState::PermanentlyFailed),
+        api::object::JobState::Succeeded => JobCurrentState::Succeeded,
+        api::object::JobState::Failed => JobCurrentState::PermanentlyFailed,
+    };
+
     Ok(JobDetailView {
         top_nav: "jobs",
         job,
@@ -427,5 +462,6 @@ pub async fn detail(db: &impl GenericClient, job_id: Uuid) -> Result<JobDetailVi
         context: job_row.try_get("context")?,
         parent_job_label: job_row.try_get("parent_job_label")?,
         attempts,
+        current_state,
     })
 }
