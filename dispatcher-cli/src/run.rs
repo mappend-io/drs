@@ -22,8 +22,15 @@ impl ContextCommands {
                 println!("{json}");
                 Ok(())
             }
-            ContextCommands::Pause { name, immediately } => {
-                let res = client.pause_context(name, *immediately).await?;
+            ContextCommands::Pause { name, immediate } => {
+                let res = client
+                    .pause_context(
+                        name,
+                        api::input::JgraphPause {
+                            immediate: *immediate,
+                        },
+                    )
+                    .await?;
                 let json = serde_json::to_string_pretty(&res)?;
                 println!("{json}");
                 Ok(())
@@ -121,8 +128,15 @@ impl JgraphCommands {
                 println!("{json}");
                 Ok(())
             }
-            JgraphCommands::Pause { id, immediately } => {
-                let res = client.pause_jgraph(*id, *immediately).await?;
+            JgraphCommands::Pause { id, immediate } => {
+                let res = client
+                    .pause_jgraph(
+                        *id,
+                        api::input::JgraphPause {
+                            immediate: *immediate,
+                        },
+                    )
+                    .await?;
                 let json = serde_json::to_string_pretty(&res)?;
                 println!("{json}");
                 Ok(())

@@ -44,8 +44,8 @@ pub enum ContextCommands {
     },
     Pause {
         name: String,
-        #[arg(long, default_value_t = false)]
-        immediately: bool,
+        #[arg(long, default_value_t = false, aliases = ["immediately, now"])]
+        immediate: bool,
     },
     Get {
         name: String,
@@ -114,8 +114,8 @@ pub enum JgraphCommands {
     },
     Pause {
         id: Uuid,
-        #[arg(long, default_value_t = false)]
-        immediately: bool,
+        #[arg(long, default_value_t = false, aliases = ["immediately, now"])]
+        immediate: bool,
     },
     Get {
         id: Uuid,

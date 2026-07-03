@@ -1,4 +1,4 @@
-use crate::{AppError, AppState};
+use crate::{AppError, AppState, api};
 use askama::Template;
 use axum::{
     Router,
@@ -98,11 +98,11 @@ pub async fn dag(
 pub async fn pause_jgraph_row(
     Path(jgraph_id): Path<Uuid>,
     State(app_state): State<AppState>,
+    Form(req): Form<api::input::JgraphPause>,
 ) -> Result<impl IntoResponse, AppError> {
-    let immediate = false; // TODO from params
     let mut db = app_state.db_pool.get().await?;
     let tx = db.transaction().await?;
-    crate::repo::mutation::pause_jgraph(&tx, jgraph_id, immediate).await?;
+    crate::repo::mutation::pause_jgraph(&tx, jgraph_id, req.immediate).await?;
     let view = crate::ui::views::jgraph::jgraph_row(&tx, jgraph_id).await?;
     tx.commit().await?;
     Ok(Html(view.render()?))

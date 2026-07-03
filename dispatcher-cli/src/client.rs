@@ -74,12 +74,16 @@ impl Client {
         self.handle_response(res, "Could not start context").await
     }
 
-    pub async fn pause_context(&self, name: &str, _immediately: bool) -> Result<Vec<Uuid>> {
+    pub async fn pause_context(
+        &self,
+        name: &str,
+        req: api::input::JgraphPause,
+    ) -> Result<Vec<Uuid>> {
         let url = format!(
             "{}/{}/{}/pause",
             self.dispatcherd_url, "api/v1/context", name
         );
-        let res = self.client.post(url).send().await?;
+        let res = self.client.post(url).json(&req).send().await?;
         self.handle_response(res, "Could not pause context").await
     }
 
@@ -117,9 +121,13 @@ impl Client {
         self.handle_response(res, "Could not start jgraph").await
     }
 
-    pub async fn pause_jgraph(&self, id: Uuid, _immediately: bool) -> Result<api::object::Jgraph> {
+    pub async fn pause_jgraph(
+        &self,
+        id: Uuid,
+        req: api::input::JgraphPause,
+    ) -> Result<api::object::Jgraph> {
         let url = format!("{}/{}/{}/pause", self.dispatcherd_url, "api/v1/jgraph", id);
-        let res = self.client.post(url).send().await?;
+        let res = self.client.post(url).json(&req).send().await?;
         self.handle_response(res, "Could not pause jgraph").await
     }
 
