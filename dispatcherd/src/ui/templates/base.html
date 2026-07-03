@@ -72,5 +72,31 @@
         </div>
       </main>
     </div>
+
+    <script>
+    function localizeTimes(root) {
+      const timeElements = root.querySelectorAll('time.local-time');
+      timeElements.forEach(el => {
+        const dt = new Date(el.getAttribute('datetime'));
+
+        // Format using the browser's locale
+        el.textContent = dt.toLocaleString(undefined, {
+          month: 'short',
+          day: 'numeric',
+          year: 'numeric',
+          hour: 'numeric',
+          minute: '2-digit',
+          second: '2-digit'
+        });
+
+        // Remove the class to avoid reprocessing it
+        el.classList.remove('local-time');
+      });
+    }
+
+    htmx.onLoad(function(content) {
+      localizeTimes(content);
+    });
+    </script>
   </body>
 </html>

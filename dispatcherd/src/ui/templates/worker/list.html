@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% import "macros.html" as macros %}
 
 {% block title %}Workers{% endblock %}
 
@@ -70,7 +71,7 @@
               </td>
               -->
               <td>
-                {{ worker.started_at | time_ago }}
+                {{ macros::local_time(worker.started_at) }}
               </td>
             </tr>
             {%- endfor %}

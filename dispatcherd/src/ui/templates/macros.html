@@ -1,0 +1,14 @@
+{% macro local_time(dt) %}
+<time class="local-time" datetime="{{ dt | iso_timestamp }}">
+  {{ dt | human_timestamp }} UTC
+</time>
+{% endmacro %}
+
+{% macro local_time_opt(dt_opt) %}
+  {% match dt_opt %}
+  {% when Some with (dt) %}
+    <time class="local-time" datetime="{{ dt | iso_timestamp }}">{{ dt | human_timestamp }} UTC</time>
+  {% when None %}
+    <span class="text-gray-400">-</span>
+  {% endmatch %}
+{% endmacro %}

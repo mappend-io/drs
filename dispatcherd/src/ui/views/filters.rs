@@ -31,6 +31,14 @@ pub fn human_duration_m(m: i32, _env: &dyn Values) -> askama::Result<String> {
 }
 
 #[askama::filter_fn]
+pub fn iso_timestamp(
+    dt: &chrono::DateTime<chrono::Utc>,
+    _env: &dyn Values,
+) -> askama::Result<String> {
+    Ok(dt.to_rfc3339())
+}
+
+#[askama::filter_fn]
 pub fn human_timestamp(
     dt: &chrono::DateTime<chrono::Utc>,
     _env: &dyn Values,

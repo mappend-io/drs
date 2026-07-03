@@ -1,4 +1,5 @@
 {% extends "../base.html" %}
+{% import "macros.html" as macros %}
 
 {% macro job_row(job) %}
   <tr class="cursor-pointer hover:bg-gray-50 border-t border-gray-300" onclick="window.location='/job/{{ job.id }}'">
@@ -40,16 +41,11 @@
       </div>
       <div class="border-t border-gray-100 px-4 py-6 sm:col-span-1 sm:px-0">
         <dt class="text-sm/6 font-medium text-gray-900">Created at</dt>
-        <dd class="mt-1 text-sm/6 text-gray-700 sm:mt-2">{{ jgraph.created_at | human_timestamp }}</dd>
+        <dd class="mt-1 text-sm/6 text-gray-700 sm:mt-2">{{ macros::local_time(jgraph.created_at) }}</dd>
       </div>
       <div class="border-t border-gray-100 px-4 py-6 sm:col-span-1 sm:px-0">
         <dt class="text-sm/6 font-medium text-gray-900">Completed at</dt>
-        <dd class="mt-1 text-sm/6 text-gray-700 sm:mt-2">
-          {% match jgraph.completed_at %}
-          {% when Some with (ts) %}{{ ts | human_timestamp }}
-          {% when None %}—
-          {% endmatch %}
-        </dd>
+        <dd class="mt-1 text-sm/6 text-gray-700 sm:mt-2">{{ macros::local_time_opt(jgraph.completed_at) }}</dd>
       </div>
       <div class="border-t border-gray-100 px-4 py-6 sm:col-span-1 sm:px-0">
         <dt class="text-sm/6 font-medium text-gray-900">Priority</dt>

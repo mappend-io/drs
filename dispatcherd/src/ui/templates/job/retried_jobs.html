@@ -1,4 +1,5 @@
 {% extends "../base.html" %}
+{% import "macros.html" as macros %}
 
 {% block title %}Retried jobs{% endblock %}
 
@@ -114,7 +115,7 @@
               <div class="text-gray-900"><span class="text-gray-500">Memory:</span> {{ job.memory_peak_bytes.unwrap_or(0) | human_bytes }} / {{ *job.max_memory_mb | human_mib }}</div>
               <div class="mt-1 text-gray-900"><span class="text-gray-500">Runtime:</span> {{ job.runtime_ms.unwrap_or(0) | human_duration_ms }} / {{ *job.max_runtime_m | human_duration_m }}</div>
             </td>
-            <td>{{ job.failed_at | human_timestamp }}</td>
+            <td>{{ macros::local_time(job.failed_at) }}</td>
           </tr>
           {% endfor %}
         </tbody>
