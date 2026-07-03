@@ -72,6 +72,7 @@
         {% endif %}
         <button hx-post="/jgraph/{{ jgraph.id }}/bump_priority_up"
                 hx-target="#jgraph-priority-{{ jgraph.id }}"
+                hx-vals='js:{big_step: event.altKey}'
                 hx-swap="innerHTML"
                 onclick="event.stopPropagation()"
                 {% if jgraph.state.terminal() %}disabled{% endif %}>
@@ -81,6 +82,7 @@
         </button>
         <button hx-post="/jgraph/{{ jgraph.id }}/bump_priority_down"
                 hx-target="#jgraph-priority-{{ jgraph.id }}"
+                hx-vals='js:{big_step: event.altKey}'
                 hx-swap="innerHTML"
                 onclick="event.stopPropagation()"
                 {% if jgraph.state.terminal() %}disabled{% endif %}>

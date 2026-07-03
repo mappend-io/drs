@@ -2,7 +2,7 @@ use crate::{AppError, AppState};
 use askama::Template;
 use axum::{
     Router,
-    extract::{Path, Query, State},
+    extract::{Form, Path, Query, State},
     response::{Html, IntoResponse, Redirect},
     routing::{delete, get, post},
 };
@@ -120,13 +120,21 @@ pub async fn start_jgraph_row(
     Ok(Html(view.render()?))
 }
 
+#[derive(Debug, serde::Deserialize)]
+pub struct BumpPayload {
+    #[serde(default)]
+    big_step: bool,
+}
+
 pub async fn bump_priority_up(
     Path(id): Path<Uuid>,
     State(app_state): State<AppState>,
+    Form(payload): Form<BumpPayload>,
 ) -> Result<String, AppError> {
     let mut db = app_state.db_pool.get().await?;
     let tx = db.transaction().await?;
-    let new_priority = crate::repo::mutation::bump_jgraph_priority(&tx, id, 1).await?;
+    let amount = if payload.big_step { 10 } else { 1 };
+    let new_priority = crate::repo::mutation::bump_jgraph_priority(&tx, id, amount).await?;
     tx.commit().await?;
     Ok(new_priority.to_string())
 }
@@ -134,10 +142,12 @@ pub async fn bump_priority_up(
 pub async fn bump_priority_down(
     Path(id): Path<Uuid>,
     State(app_state): State<AppState>,
+    Form(payload): Form<BumpPayload>,
 ) -> Result<String, AppError> {
     let mut db = app_state.db_pool.get().await?;
     let tx = db.transaction().await?;
-    let new_priority = crate::repo::mutation::bump_jgraph_priority(&tx, id, -1).await?;
+    let amount = if payload.big_step { 10 } else { 1 };
+    let new_priority = crate::repo::mutation::bump_jgraph_priority(&tx, id, -amount).await?;
     tx.commit().await?;
     Ok(new_priority.to_string())
 }
