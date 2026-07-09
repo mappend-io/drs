@@ -25,7 +25,11 @@ impl IntoSubsystem<anyhow::Error> for Subsystem {
             .route("/{id}", delete(delete_context));
 
         let jgraph_routes = Router::new()
-            .route("/", post(create_jgraph))
+            .merge(
+                Router::new()
+                    .route("/", post(create_jgraph))
+                    .layer(axum::extract::DefaultBodyLimit::max(64 * 1024 * 1024)),
+            )
             //.get(get_jgraphs))
             .route("/{id}", get(get_jgraph))
             .route("/{id}/prioritize", post(prioritize_jgraph))
@@ -35,7 +39,11 @@ impl IntoSubsystem<anyhow::Error> for Subsystem {
 
         let queue_routes = Router::new().route("/take", post(take_job));
 
-        let attempt_routes = Router::new().route("/{id}/return", post(return_job));
+        let attempt_routes = Router::new().merge(
+            Router::new()
+                .route("/{id}/return", post(return_job))
+                .layer(axum::extract::DefaultBodyLimit::max(64 * 1024 * 1024)),
+        );
 
         let worker_routes = Router::new().route("/heartbeat", post(heartbeat_worker));
 
