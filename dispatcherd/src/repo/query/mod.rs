@@ -29,3 +29,25 @@ pub async fn get_running_job_count(db: &impl GenericClient) -> Result<u64, AppEr
         .get(0);
     Ok(count as u64)
 }
+
+pub async fn get_alive_worker_count(db: &impl GenericClient) -> Result<u64, AppError> {
+    let count: i64 = db
+        .query_one_cached(
+            "SELECT COUNT(*) FROM worker WHERE last_heartbeat_at > NOW() - INTERVAL '5 minutes'",
+            &[],
+        )
+        .await?
+        .get(0);
+    Ok(count as u64)
+}
+
+pub async fn get_alive_worker_cpu_count(db: &impl GenericClient) -> Result<u64, AppError> {
+    let count: i64 = db
+        .query_one_cached(
+            "SELECT COALESCE(SUM(cpu_total), 0)::bigint FROM worker WHERE last_heartbeat_at > NOW() - INTERVAL '5 minutes'",
+            &[],
+        )
+        .await?
+        .get(0);
+    Ok(count as u64)
+}

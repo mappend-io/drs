@@ -1,5 +1,6 @@
-use crate::AppState;
+use crate::{AppState, repo};
 use anyhow::{Context, Result};
+use metrics::gauge;
 use metrics_exporter_prometheus::{Matcher, PrometheusBuilder};
 use std::time::Duration;
 use tokio_graceful_shutdown::{IntoSubsystem, SubsystemHandle};
@@ -58,8 +59,12 @@ impl Subsystem {
         // TODO: Protect against simultaneous snapshotting with advisory lock
         // TODO: Might also be good to record when it was last done in the db, so we don't do it too often
 
-        let mut db = self.app_state.db_pool.get().await?;
-        let tx = db.transaction().await?;
+        let db = self.app_state.db_pool.get().await?;
+
+        gauge!("drs_workers").set(repo::query::get_alive_worker_count(&db).await? as f64);
+        gauge!("drs_workers_cpu").set(repo::query::get_alive_worker_cpu_count(&db).await? as f64);
+        gauge!("drs_jobs_running").set(repo::query::get_running_job_count(&db).await? as f64);
+        gauge!("drs_jobs_ready").set(repo::query::get_ready_job_count(&db).await? as f64);
 
         //gauge!("dispatcherd_jgraphs_pausing_total").set(cnt_jgraph.pausing as f64);
         //gauge!("dispatcherd_jgraphs_paused_total").set(cnt_jgraph.paused as f64);
@@ -77,8 +82,6 @@ impl Subsystem {
         // TODO: also read counters for job by mem bin
         // For each one, set the gauges
         //gauge!("ready_jobs", "mem_bin" => "small").set(current_depth);
-
-        tx.commit().await?;
 
         Ok(())
     }
