@@ -8,7 +8,7 @@ pub async fn expire_old_workers(
 ) -> Result<u64, AppError> {
     let now = Utc::now();
     let cutoff = now - max_age;
-    let limit = 100_i64;
+    let limit = 1000_i64;
 
     let stmt = db
         .prepare_cached(

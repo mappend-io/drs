@@ -11,7 +11,7 @@ pub async fn expire_orphan_jobs(
 ) -> Result<u64, AppError> {
     let now = Utc::now();
     let cutoff = now - max_age;
-    let limit = 100_i64;
+    let limit = 1000_i64;
 
     struct Orphan {
         id: Uuid,
