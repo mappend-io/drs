@@ -30,6 +30,9 @@ pub async fn return_job(
     }
     .await?;
 
+    // Return the database connection to the pool while we wait for network IO
+    drop(db);
+
     // TODO: Review the types on this, we don't want copy it if we don't have to
     // SHIPTODO: axum manage max size limits
     let mut stdout_zst: Option<bytes::Bytes> = None;
@@ -101,6 +104,8 @@ pub async fn return_job(
             )
             .await?;
     }
+
+    let mut db = app_state.db_pool.get().await?;
 
     let res: Result<_, AppError> = match metadata.outcome {
         api::input::JobReturnOutcome::Success => {
