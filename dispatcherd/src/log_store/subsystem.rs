@@ -18,16 +18,28 @@ impl IntoSubsystem<anyhow::Error> for Subsystem {
 
         let mut tasks = tokio::task::JoinSet::new();
         let semaphore = Arc::new(tokio::sync::Semaphore::new(self.writers));
+        let mut permit: Option<tokio::sync::OwnedSemaphorePermit> = None;
 
         loop {
             tokio::select! {
-                entry = rx.recv() => {
+                Some(result) = tasks.join_next(), if !tasks.is_empty() => {
+                    if let Err(e) = result {
+                        tracing::error!("Log writer task panicked: {e}");
+                    }
+                }
+                _ = subsys.on_shutdown_requested() => {
+                    break;
+                }
+                Ok(p) = semaphore.clone().acquire_owned(), if permit.is_none() => {
+                    permit = Some(p);
+                }
+                entry = rx.recv(), if permit.is_some() => {
                     match entry {
                         Some(entry) => {
-                            let permit = semaphore.clone().acquire_owned().await.unwrap();
+                            let p = permit.take().unwrap();
                             let inner = self.inner.clone();
                             tasks.spawn(async move {
-                                let _permit = permit;
+                                let _permit = p;
                                 if let Err(e) = inner.write(&entry).await {
                                     tracing::error!("Failed to write log {}: {e}", entry.path);
                                 }
@@ -36,27 +48,42 @@ impl IntoSubsystem<anyhow::Error> for Subsystem {
                         None => break, // channel closed
                     }
                 }
-                _ = subsys.on_shutdown_requested() => {
-                    break;
-                }
             }
         }
 
         // Close the receiver to reject new sends
         rx.close();
 
-        // Drain anything still buffered
-        while let Some(entry) = rx.recv().await {
-            let permit = semaphore.clone().acquire_owned().await.unwrap();
-            let inner = self.inner.clone();
-            tasks.spawn(async move {
-                let _permit = permit;
-                if let Err(e) = inner.write(&entry).await {
-                    tracing::error!("Failed to write log {}: {e}", entry.path);
+        // Drain anything still buffered in the channel
+        loop {
+            tokio::select! {
+                Some(result) = tasks.join_next(), if !tasks.is_empty() => {
+                    if let Err(e) = result {
+                        tracing::error!("Log writer task panicked: {e}");
+                    }
                 }
-            });
+                Ok(p) = semaphore.clone().acquire_owned(), if permit.is_none() => {
+                    permit = Some(p);
+                }
+                entry = rx.recv(), if permit.is_some() => {
+                    match entry {
+                        Some(entry) => {
+                            let p = permit.take().unwrap();
+                            let inner = self.inner.clone();
+                            tasks.spawn(async move {
+                                let _permit = p;
+                                if let Err(e) = inner.write(&entry).await {
+                                    tracing::error!("Failed to write log {}: {e}", entry.path);
+                                }
+                            });
+                        }
+                        None => break, // drain complete
+                    }
+                }
+            }
         }
 
+        // Await any pending tasks that are still uploading to S3
         while let Some(result) = tasks.join_next().await {
             if let Err(e) = result {
                 tracing::error!("Log writer task panicked: {e}");
