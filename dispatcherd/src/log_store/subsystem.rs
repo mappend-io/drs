@@ -17,30 +17,21 @@ impl IntoSubsystem<anyhow::Error> for Subsystem {
             .into_inner();
 
         let mut tasks = tokio::task::JoinSet::new();
-        let mut worker_txs = Vec::new();
+        let semaphore = Arc::new(tokio::sync::Semaphore::new(self.writers));
 
-        for _ in 0..self.writers {
-            let (wtx, mut wrx) = mpsc::channel::<LogEntry>(32);
-            let inner = self.inner.clone();
-            worker_txs.push(wtx);
-            tasks.spawn(async move {
-                while let Some(entry) = wrx.recv().await {
-                    if let Err(e) = inner.write(&entry).await {
-                        tracing::error!("Failed to write log {}: {e}", entry.path);
-                    }
-                }
-            });
-        }
-
-        // Dispatch loop: accept entries and round-robin them to workers
-        let mut idx = 0;
         loop {
             tokio::select! {
                 entry = rx.recv() => {
                     match entry {
                         Some(entry) => {
-                            let _ = worker_txs[idx % self.writers].send(entry).await;
-                            idx += 1;
+                            let permit = semaphore.clone().acquire_owned().await.unwrap();
+                            let inner = self.inner.clone();
+                            tasks.spawn(async move {
+                                let _permit = permit;
+                                if let Err(e) = inner.write(&entry).await {
+                                    tracing::error!("Failed to write log {}: {e}", entry.path);
+                                }
+                            });
                         }
                         None => break, // channel closed
                     }
@@ -56,12 +47,15 @@ impl IntoSubsystem<anyhow::Error> for Subsystem {
 
         // Drain anything still buffered
         while let Some(entry) = rx.recv().await {
-            let _ = worker_txs[idx % self.writers].send(entry).await;
-            idx += 1;
+            let permit = semaphore.clone().acquire_owned().await.unwrap();
+            let inner = self.inner.clone();
+            tasks.spawn(async move {
+                let _permit = permit;
+                if let Err(e) = inner.write(&entry).await {
+                    tracing::error!("Failed to write log {}: {e}", entry.path);
+                }
+            });
         }
-
-        // Drop worker senders so workers finish and exit
-        drop(worker_txs);
 
         while let Some(result) = tasks.join_next().await {
             if let Err(e) = result {

@@ -34,7 +34,7 @@ pub async fn setup(config: &config::Config, aws_config: &aws_config::SdkConfig) 
         }
         Some(config::LogStore::S3 { bucket, prefix }) => {
             let client = aws_sdk_s3::Client::new(aws_config);
-            let (tx, rx) = mpsc::channel::<LogEntry>(1000);
+            let (tx, rx) = mpsc::channel::<LogEntry>(10000);
             LogStoreSetup {
                 handle: Arc::new(LogStoreHandle {
                     tx,
@@ -49,7 +49,7 @@ pub async fn setup(config: &config::Config, aws_config: &aws_config::SdkConfig) 
                 }),
                 subsystem: Some(Subsystem {
                     rx: Arc::new(tokio::sync::Mutex::new(rx)),
-                    writers: 8,
+                    writers: 200,
                     inner: Arc::new(S3Writer {
                         client,
                         bucket: bucket.clone(),
