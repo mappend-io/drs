@@ -97,8 +97,18 @@ pub async fn start_dispatcherd() -> Result<()> {
     // Run migrations
     run_migrations(db_pool.clone()).await?;
 
+    // Use an adaptive retry config with high max attempts to allow S3
+    // enough time to repartition and handle rate-limiting gracefully
+    let retry_config = aws_config::retry::RetryConfig::adaptive()
+        .with_max_attempts(60)
+        .with_initial_backoff(std::time::Duration::from_millis(200))
+        .with_max_backoff(std::time::Duration::from_secs(120));
+
     // Setup aws client, in case we need it
-    let aws_config = aws_config::load_defaults(aws_config::BehaviorVersion::latest()).await;
+    let aws_config = aws_config::defaults(aws_config::BehaviorVersion::latest())
+        .retry_config(retry_config)
+        .load()
+        .await;
 
     // Setup log store
     let log_store_setup = log_store::setup(&config, &aws_config).await;
