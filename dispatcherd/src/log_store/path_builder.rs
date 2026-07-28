@@ -31,11 +31,22 @@ pub struct S3PathBuilder {
 
 impl PathBuilder for S3PathBuilder {
     fn build(&self, jgraph_id: Uuid, job_id: Uuid, attempt_id: Uuid, stem: &str) -> String {
+        let shard = shard_byte(attempt_id);
         let key = self
             .prefix
-            .join(format!("{jgraph_id}/{job_id}/{attempt_id}/{stem}.zst",))
+            .join(format!(
+                "{:02x}/{jgraph_id}/{job_id}/{attempt_id}/{stem}.zst",
+                shard
+            ))
             .to_string_lossy()
             .to_string();
         format!("s3://{}/{}", self.bucket, key)
     }
+}
+
+// ai-assisted: true [model: Claude Opus 5]
+pub fn shard_byte(id: Uuid) -> u8 {
+    use crate::utils::splitmix64;
+    let (hi, lo) = id.as_u64_pair();
+    (splitmix64(hi ^ splitmix64(lo)) >> 56) as u8
 }

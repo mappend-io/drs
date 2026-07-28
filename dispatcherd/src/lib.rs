@@ -17,6 +17,7 @@ pub mod maintenance;
 pub mod metrics;
 pub mod repo;
 pub mod ui;
+pub mod utils;
 
 pub fn create_pool(database_url: &str, max_connections: i32) -> Result<deadpool_postgres::Pool> {
     use deadpool_postgres::{Manager, ManagerConfig, Pool, RecyclingMethod};
