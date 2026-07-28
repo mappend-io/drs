@@ -56,6 +56,7 @@ pub struct LogStoreHandle {
     tx: mpsc::Sender<LogEntry>,
     path_builder: Arc<dyn PathBuilder>,
     reader: Arc<dyn reader::LogReader>,
+    capacity: usize,
 }
 
 #[async_trait]
@@ -69,16 +70,29 @@ impl LogStore for LogStoreHandle {
         bytes_zst: Bytes,
     ) -> Result<Option<String>, AppError> {
         let path = self.path_builder.build(jgraph_id, job_id, attempt_id, stem);
+        let bytes = bytes_zst.len() as u64;
+        let entry = LogEntry {
+            path: path.clone(),
+            data: bytes_zst,
+        };
 
-        self.tx
-            .send(LogEntry {
-                path: path.clone(),
-                data: bytes_zst,
-            })
-            .await
-            .map_err(|_| AppError::Other("Log store channel closed".into()))?;
-
-        Ok(Some(path))
+        use tokio::sync::mpsc::error::TrySendError;
+        match self.tx.try_send(entry) {
+            Ok(()) => {
+                metrics::gauge!("log_store_queue_depth")
+                    .set((self.capacity - self.tx.capacity()) as f64);
+                Ok(Some(path))
+            }
+            Err(TrySendError::Full(_)) => {
+                metrics::counter!("log_store_dropped_total", "reason" => "queue_full").increment(1);
+                metrics::counter!("log_store_dropped_bytes_total").increment(bytes);
+                Ok(None)
+            }
+            Err(TrySendError::Closed(_)) => {
+                metrics::counter!("log_store_dropped_total", "reason" => "closed").increment(1);
+                Ok(None)
+            }
+        }
     }
 
     async fn read_uncompressed(&self, path: &str) -> Result<String, AppError> {

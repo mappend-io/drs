@@ -16,7 +16,8 @@ pub async fn setup(config: &config::Config, aws_config: &aws_config::SdkConfig) 
             subsystem: None,
         },
         Some(config::LogStore::File(base_path)) => {
-            let (tx, rx) = mpsc::channel::<LogEntry>(1000);
+            let capacity = 1000_usize;
+            let (tx, rx) = mpsc::channel::<LogEntry>(capacity);
             LogStoreSetup {
                 handle: Arc::new(LogStoreHandle {
                     tx,
@@ -24,6 +25,7 @@ pub async fn setup(config: &config::Config, aws_config: &aws_config::SdkConfig) 
                         base_path: base_path.into(),
                     }),
                     reader: Arc::new(reader::LocalReader {}),
+                    capacity,
                 }),
                 subsystem: Some(Subsystem {
                     rx: Arc::new(tokio::sync::Mutex::new(rx)),
@@ -34,7 +36,8 @@ pub async fn setup(config: &config::Config, aws_config: &aws_config::SdkConfig) 
         }
         Some(config::LogStore::S3 { bucket, prefix }) => {
             let client = aws_sdk_s3::Client::new(aws_config);
-            let (tx, rx) = mpsc::channel::<LogEntry>(10000);
+            let capacity = 10000_usize;
+            let (tx, rx) = mpsc::channel::<LogEntry>(capacity);
             LogStoreSetup {
                 handle: Arc::new(LogStoreHandle {
                     tx,
@@ -46,10 +49,11 @@ pub async fn setup(config: &config::Config, aws_config: &aws_config::SdkConfig) 
                         client: client.clone(),
                         bucket: bucket.clone(),
                     }),
+                    capacity,
                 }),
                 subsystem: Some(Subsystem {
                     rx: Arc::new(tokio::sync::Mutex::new(rx)),
-                    writers: 200,
+                    writers: 32,
                     inner: Arc::new(S3Writer {
                         client,
                         bucket: bucket.clone(),
