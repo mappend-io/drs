@@ -212,8 +212,14 @@ impl VarsSource {
                 Ok(all_cellids_at_level
                     .iter()
                     .map(|c| {
+                        // Add a 2-character hex shard to distribute across prefix space in s3, if needed
+                        let token = c.to_token();
+                        let shard =
+                            format!("{:02x}", (dispatcherd::utils::splitmix64(c.0) >> 56) as u8);
+
                         let mut res = BTreeMap::new();
-                        res.insert(var_name.to_string(), c.to_token());
+                        res.insert(var_name.to_string(), token);
+                        res.insert(format!("{}_SHARD", var_name), shard);
                         res
                     })
                     .collect())
