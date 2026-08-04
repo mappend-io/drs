@@ -46,8 +46,8 @@
                 </div>
               </td>
               <td>
+                {% let percent = (worker.memory_used_b.unwrap_or(0) as f32 / worker.memory_total_b.unwrap_or(1) as f32) * 100.0 %}
                 <div title="{{ percent }}% - {{ worker.memory_used_b.unwrap_or(0) | human_bytes }} / {{ worker.memory_total_b.unwrap_or(0) | human_bytes }}" aria-hidden="true">
-                  {% let percent = (worker.memory_used_b.unwrap_or(0) as f32 / worker.memory_total_b.unwrap_or(1) as f32) * 100.0 %}
                   <div class="overflow-hidden rounded-full bg-gray-200">
                     {% if percent < 75.0 %}
                     <div style="width: {{ percent }}%" class="h-2 rounded-full bg-green-700"></div>
