@@ -16,6 +16,24 @@ impl ContextListRow {
         let total = self.running + self.paused + self.failed + self.succeeded;
         ((self.succeeded + self.failed) as f64 / total as f64 * 100.0) as i64
     }
+
+    fn id(&self) -> String {
+        use std::collections::hash_map::DefaultHasher;
+        use std::hash::{Hash, Hasher};
+
+        let mut out = String::with_capacity(self.context.len());
+        for c in self.context.chars() {
+            if c.is_ascii_alphanumeric() || c == '-' || c == '_' {
+                out.push(c.to_ascii_lowercase());
+            } else {
+                out.push('-');
+            }
+        }
+
+        let mut h = DefaultHasher::new();
+        out.hash(&mut h);
+        format!("{}-{:08x}", out, h.finish() as u32)
+    }
 }
 
 #[derive(Template)]

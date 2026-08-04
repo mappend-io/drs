@@ -31,8 +31,10 @@
 </el-dialog>
 
 <script>
-function confirmDestroy(label) {
-  document.getElementById('destroy-label').textContent = label;
+function confirmDestroy(id) {
+  const el = document.getElementById(id);
+
+  document.getElementById('destroy-label').textContent = el.dataset.context;
   const btn = document.getElementById('destroy-confirm');
 
   const newBtn = btn.cloneNode(true);
@@ -53,8 +55,8 @@ function confirmDestroy(label) {
       `;
       document.querySelector('[commandfor="destroy-dialog"]').disabled = true;
 
-      htmx.ajax('DELETE', '/context/' + label + '/destroy_row', {
-          target: '#context-row-' + label,
+      htmx.ajax('DELETE', '/context/' + encodeURIComponent(el.dataset.context) + '/destroy_row', {
+          target: el,
           swap: 'outerHTML swap:500ms'
       }).then(function() {
           document.getElementById('destroy-dialog').close();
@@ -63,6 +65,12 @@ function confirmDestroy(label) {
 
   document.getElementById('destroy-dialog').showModal();
 }
+
+// Helper for full-row click
+document.addEventListener('click', (e) => {
+  const row = e.target.closest('tr[data-href]');
+  if (row && !e.target.closest('a, button-group')) window.location = row.dataset.href;
+});
 </script>
 
 
