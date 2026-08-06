@@ -319,13 +319,30 @@ pub async fn get_jgraphs_with_counts(
         _ => None, // "all": no filter
     };
 
+    // This is clumsy but it does a quick select to get the ids of the jgraphs
+    // we'll show first, then do the expensive job counts on just those
     db.query_cached(
-        "SELECT * FROM ui_jgraph_table_rows
-          WHERE ($1::text IS NULL OR label ILIKE $1)
-            AND ($2::jgraph_state[] IS NULL OR state = ANY($2))
-            AND ($3::text IS NULL OR context = $3)
-          ORDER BY priority DESC, id ASC
-          LIMIT $4",
+        "SELECT ids.*, v.ready, v.running, v.blocked, v.failed, v.succeeded
+          FROM (
+            SELECT id, context, label, state, priority, created_at
+              FROM jgraph
+             WHERE ($1::text IS NULL OR label ILIKE $1)
+               AND ($2::jgraph_state[] IS NULL OR state = ANY($2))
+               AND ($3::text IS NULL OR context = $3)
+             ORDER BY priority DESC, id ASC
+             LIMIT $4
+          ) AS ids
+          CROSS JOIN LATERAL (
+            SELECT
+                COUNT(*) FILTER (WHERE state = 'ready') as ready,
+                COUNT(*) FILTER (WHERE state = 'running') as running,
+                COUNT(*) FILTER (WHERE state = 'blocked') as blocked,
+                COUNT(*) FILTER (WHERE state = 'failed') as failed,
+                COUNT(*) FILTER (WHERE state = 'succeeded') as succeeded
+            FROM job j
+            WHERE j.jgraph_id = ids.id
+          ) v
+          ORDER BY ids.priority DESC, ids.id ASC",
         &[&filter, &states, &params.context, &params.limit],
     )
     .await?

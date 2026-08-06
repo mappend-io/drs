@@ -64,20 +64,22 @@ pub async fn ready_jobs(
             &[&filter, &params.limit])
     .await?
     .into_iter()
-    .map(|row| Ok::<_, AppError>(ReadyJobRow {
-        job_id: row.try_get("job_id")?,
-        _jgraph_id: row.try_get("jgraph_id")?,
-        max_memory_mb: row.try_get("max_memory_mb")?,
-        max_runtime_m: row.try_get("max_runtime_m")?,
-        _image: row.try_get("image")?,
-        _bin: row.try_get("bin")?,
-        _split: row.try_get("split")?,
-        label: row.try_get("job_label")?,
-        priority: row.try_get("priority")?,
-        queued_at: row.try_get("queued_at")?,
-        jgraph_label: row.try_get("jgraph_label")?,
-        context: row.try_get("context")?,
-    }))
+    .map(|row| {
+        Ok::<_, AppError>(ReadyJobRow {
+            job_id: row.try_get("job_id")?,
+            _jgraph_id: row.try_get("jgraph_id")?,
+            max_memory_mb: row.try_get("max_memory_mb")?,
+            max_runtime_m: row.try_get("max_runtime_m")?,
+            _image: row.try_get("image")?,
+            _bin: row.try_get("bin")?,
+            _split: row.try_get("split")?,
+            label: row.try_get("job_label")?,
+            priority: row.try_get("priority")?,
+            queued_at: row.try_get("queued_at")?,
+            jgraph_label: row.try_get("jgraph_label")?,
+            context: row.try_get("context")?,
+        })
+    })
     .collect::<Result<Vec<_>, _>>()?;
 
     Ok(ReadyJobsView {
