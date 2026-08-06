@@ -94,17 +94,17 @@
             <td>
               {% match job.reason_excerpt().as_str() %}
               {% when "Canceled" %}
-              <span class="inline-flex items-center gap-x-1.5 rounded-md bg-gray-100 px-2 py-1 text-xs font-medium text-gray-700">
+              <span title="{{ job.reason_full() }}" class="inline-flex items-center gap-x-1.5 rounded-md bg-gray-100 px-2 py-1 text-xs font-medium text-gray-700">
                 <svg viewBox="0 0 6 6" aria-hidden="true" class="size-1.5 fill-gray-500"><circle r="3" cx="3" cy="3" /></svg>
                 {{ job.reason_excerpt() }}
               </span>
               {% when "Memory exceeded" %}
-              <span class="inline-flex items-center gap-x-1.5 rounded-md bg-violet-100 px-2 py-1 text-xs font-medium text-violet-700">
+              <span title="{{ job.reason_full() }}" class="inline-flex items-center gap-x-1.5 rounded-md bg-violet-100 px-2 py-1 text-xs font-medium text-violet-700">
                 <svg viewBox="0 0 6 6" aria-hidden="true" class="size-1.5 fill-violet-500"><circle r="3" cx="3" cy="3" /></svg>
                 {{ job.reason_excerpt() }}
               </span>
               {% else %}
-              <span class="inline-flex items-center gap-x-1.5 rounded-md bg-red-100 px-2 py-1 text-xs font-medium text-red-700">
+              <span title="{{ job.reason_full() }}" class="inline-flex items-center gap-x-1.5 rounded-md bg-red-100 px-2 py-1 text-xs font-medium text-red-700">
                 <svg viewBox="0 0 6 6" aria-hidden="true" class="size-1.5 fill-red-500"><circle r="3" cx="3" cy="3" /></svg>
                 {{ job.reason_excerpt() }}
               </span>

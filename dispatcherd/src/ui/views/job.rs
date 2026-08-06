@@ -166,7 +166,7 @@ pub struct FailedJobRow {
 }
 
 impl FailedJobRow {
-    fn reason_excerpt(&self) -> String {
+    fn reason_full(&self) -> String {
         if let Some(r) = &self.failure_reason {
             use api::object::FailureReason;
             match r {
@@ -180,6 +180,17 @@ impl FailedJobRow {
             }
         } else {
             String::new()
+        }
+    }
+
+    fn reason_excerpt(&self) -> String {
+        const REASON_EXCERPT_MAX_LEN: usize = 30;
+        let full = self.reason_full();
+        if full.chars().count() <= REASON_EXCERPT_MAX_LEN {
+            full
+        } else {
+            let truncated: String = full.chars().take(REASON_EXCERPT_MAX_LEN).collect();
+            format!("{truncated}...")
         }
     }
 }
