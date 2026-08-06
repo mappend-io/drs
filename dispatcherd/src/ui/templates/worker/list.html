@@ -6,7 +6,7 @@
 {%- block content %}
 <div hx-get="/worker/" hx-trigger="every 10s" hx-select="#workers-content" hx-swap="outerHTML" id="workers-content">
   <div class="pb-5 sm:flex sm:items-center sm:justify-between">
-    <h1 class="text-2xl/7 font-bold text-gray-900 sm:truncate sm:text-3xl sm:tracking-tight">Workers <span class="text-gray-400">({{ workers.len() }})</span></h1>
+    <h1 class="text-2xl/7 font-bold text-gray-900 sm:truncate sm:text-3xl sm:tracking-tight">Workers <span class="text-gray-400">({{ total_count | commas }})</span></h1>
   </div>
 
   <div class="mt-8 flow-root">
@@ -77,6 +77,9 @@
             {%- endfor %}
           </tbody>
         </table>
+        {% if total_count > workers.len() as i64 %}
+        <p class="mt-4 text-center text-sm text-gray-500">And {{ (total_count - workers.len() as i64) | commas }} more...</p>
+        {% endif %}
       </div>
     </div>
   </div>

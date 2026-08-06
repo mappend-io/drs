@@ -3,27 +3,38 @@ use crate::repo::DbExt;
 use crate::{AppError, AppState, api};
 use askama::Template;
 
+const WORKER_LIST_LIMIT: i64 = 100;
+
 #[derive(Template)]
 #[template(path = "worker/list.html")]
 pub struct WorkerListView {
     pub top_nav: &'static str,
     pub workers: Vec<api::object::Worker>,
+    pub total_count: i64,
 }
 
 pub async fn list(app_state: AppState) -> Result<WorkerListView, AppError> {
     let db = app_state.db_pool.get().await?;
 
-    let workers = db
+    let rows = db
         .query_cached(
             "SELECT id, ephemeral, hostname, os_version, cpu_total, memory_total_b,
                     swap_total_b, cpu_used_pct, memory_used_b, swap_used_b,
-                    started_at, first_heartbeat_at, last_heartbeat_at
+                    started_at, first_heartbeat_at, last_heartbeat_at,
+                    -- Count with a window function, which happens before the LIMIT,
+                    -- to get total count for display in a single query
+                    COUNT(*) OVER() AS total_count
                FROM worker w
               WHERE last_heartbeat_at > NOW() - INTERVAL '5 minutes'
-              ORDER BY hostname ASC",
-            &[],
+              ORDER BY hostname ASC
+              LIMIT $1",
+            &[&WORKER_LIST_LIMIT],
         )
-        .await?
+        .await?;
+
+    let total_count = rows.first().map_or(0, |row| row.get("total_count"));
+
+    let workers = rows
         .iter()
         .map(|row| {
             Ok(api::object::Worker {
@@ -47,5 +58,6 @@ pub async fn list(app_state: AppState) -> Result<WorkerListView, AppError> {
     Ok(WorkerListView {
         top_nav: "workers",
         workers,
+        total_count,
     })
 }
