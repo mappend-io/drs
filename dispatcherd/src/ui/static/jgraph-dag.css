@@ -1,0 +1,136 @@
+/* Grouped DAG view for jgraphs; see jgraph-dag.js. */
+.jd {
+  --jd-ink: #1d1d1b;
+  --jd-mute: #66655f;
+  --jd-line: #dcdad2;
+  --jd-surf: #ffffff;
+  --jd-edge: #b4b2a9;
+  --jd-blocked: #cfccc2;
+  --jd-ready: #6fa8e0;
+  --jd-running: #ef9f27;
+  --jd-succeeded: #8dbf4e;
+  --jd-failed: #e0524f;
+  /* Two radii: controls and containers match the app's rounded-md buttons; state squares are small. */
+  --jd-r: 6px;
+  --jd-r-sm: 2px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  color: var(--jd-ink);
+  font-size: 14px;
+}
+
+.jd .s0 { --c: var(--jd-blocked); }
+.jd .s1 { --c: var(--jd-ready); }
+.jd .s2 { --c: var(--jd-running); }
+.jd .s3 { --c: var(--jd-succeeded); }
+.jd .s4 { --c: var(--jd-failed); }
+
+.jd-top { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; }
+.jd-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; color: var(--jd-mute); }
+
+/* Live status pill: a dot inside a ring that fills up until the next update. */
+.jd-live {
+  --live: #16a34a;
+  display: inline-flex; align-items: center; gap: 6px;
+  height: 32px; padding: 0 10px 0 7px; border: 1px solid var(--jd-line); border-radius: var(--jd-r);
+  font: inherit; background: var(--jd-surf); font-size: 12.5px; color: var(--jd-mute); white-space: nowrap; cursor: pointer;
+}
+.jd-live[hidden] { display: none; }
+.jd-live:hover { border-color: var(--jd-edge); }
+.jd-live:focus-visible { outline: 2px solid var(--jd-ready); outline-offset: 1px; }
+.jd-live[data-mode="paused"], .jd-live[data-mode="finished"] { --live: #9a988f; }
+.jd-live[data-mode="error"] { --live: #d97706; }
+.jd-live[data-mode="gone"] { --live: #dc2626; }
+.jd-live svg { width: 18px; height: 18px; flex: none; color: var(--live); }
+.jd-live-track { fill: none; stroke: color-mix(in srgb, var(--live) 18%, transparent); stroke-width: 2.4; }
+.jd-live-ring {
+  fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round;
+  stroke-dasharray: 50.27; stroke-dashoffset: 50.27; transform: rotate(-90deg); transform-origin: center;
+}
+.jd-live-dot { fill: currentColor; transform-origin: center; }
+/* Inter's capitals sit above the middle of their line box; drop the text 1.5px to centre it on the dot. */
+.jd-live-label, .jd-live-sub { position: relative; top: 1.5px; }
+.jd-live-label { color: var(--jd-ink); font-weight: 600; }
+.jd-live-sub { font-variant-numeric: tabular-nums; min-width: 5.2em; }
+.jd-live-sub:empty { display: none; }
+.jd-live[data-mode="finished"] .jd-live-track, .jd-live[data-mode="finished"] .jd-live-ring,
+.jd-live[data-mode="gone"] .jd-live-track, .jd-live[data-mode="gone"] .jd-live-ring { display: none; }
+.jd-live[data-busy] .jd-live-ring { stroke-dashoffset: 0; }
+.jd-live[data-busy] .jd-live-dot { animation: jd-pulse 0.9s ease-in-out infinite; }
+@keyframes jd-countdown { from { stroke-dashoffset: 50.27; } to { stroke-dashoffset: 0; } }
+@keyframes jd-pulse { 50% { transform: scale(0.55); opacity: 0.55; } }
+
+/* A job that just changed state (or was just added by a split) briefly glows in its new colour. */
+.jd-cell.jd-flash { animation: jd-flash-cell 1.5s ease-out; }
+.jd-single.jd-flash > .jd-box { animation: jd-flash-box 1.5s ease-out; }
+@keyframes jd-flash-cell { from { stroke: var(--c); stroke-width: 7; stroke-opacity: 0.55; } to { stroke: var(--c); stroke-width: 0; stroke-opacity: 0; } }
+@keyframes jd-flash-box { from { stroke: var(--c); stroke-width: 5; } to { stroke: var(--jd-line); stroke-width: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .jd-flash, .jd-live[data-busy] .jd-live-dot { animation: none !important; }
+}
+.jd-legend span, .jd-legend a { display: flex; align-items: center; gap: 5px; white-space: nowrap; }
+.jd-legend a { color: inherit; text-decoration: none; }
+.jd-legend a:hover { color: var(--jd-ink); text-decoration: underline; text-underline-offset: 3px; }
+.jd-legend b { font-weight: 600; color: var(--jd-ink); font-variant-numeric: tabular-nums; }
+.jd-sw { display: inline-block; width: 10px; height: 10px; border-radius: var(--jd-r-sm); background: var(--c); vertical-align: -1px; }
+
+.jd-canvas { position: relative; flex: 1; min-height: 0; overflow: hidden; }
+.jd-canvas > svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; }
+.jd-canvas > svg:active { cursor: grabbing; }
+.jd-compact .jd-canvas { border: 1px solid var(--jd-line); border-radius: var(--jd-r); }
+
+/* Graph toolbar: live pill, full screen (compact view only), zoom. */
+.jd-zoom { position: absolute; top: 10px; right: 10px; display: flex; align-items: center; gap: 6px; }
+.jd-tool {
+  width: 32px; height: 32px; border: 1px solid var(--jd-line); border-radius: var(--jd-r);
+  background: var(--jd-surf); color: var(--jd-ink); font-size: 16px; cursor: pointer;
+  display: flex; align-items: center; justify-content: center;
+}
+.jd-tool:hover { background: #f1efe8; }
+.jd-tool svg { width: 16px; height: 16px; }
+
+.jd-msg { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; margin: 0; color: var(--jd-mute); }
+
+/* Full view: floating panel. Compact view: one line under the graph. */
+.jd-full .jd-info {
+  position: absolute; left: 12px; bottom: 12px; width: min(380px, calc(100% - 24px)); max-height: 46%;
+  overflow: auto; background: rgba(255, 255, 255, 0.95); border: 1px solid var(--jd-line);
+  border-radius: var(--jd-r); padding: 12px 14px; font-size: 13px;
+}
+.jd-full .jd-info h2 { font-size: 15px; font-weight: 600; margin: 0 0 4px; overflow-wrap: anywhere; }
+.jd-full .jd-info p { margin: 0 0 6px; color: var(--jd-mute); }
+.jd-full .jd-info b { color: var(--jd-ink); font-weight: 500; }
+.jd-full .jd-info ul { margin: 2px 0 8px; padding-left: 4px; list-style: none; }
+.jd-full .jd-info li { overflow-wrap: anywhere; }
+.jd-compact .jd-info {
+  min-height: 1.5em; font-size: 13px; color: var(--jd-mute);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.jd-compact .jd-info b { color: var(--jd-ink); font-weight: 600; }
+
+/* SVG marks */
+.jd-cell, .jd-sq, .jd-bsq { fill: var(--c); rx: var(--jd-r-sm); }
+.jd-bar { fill: var(--c); rx: 1px; }
+.jd-bsq { pointer-events: none; }
+/* Group boxes and single-job boxes are the same white card. */
+.jd-gbox, .jd-box { fill: var(--jd-surf); stroke: var(--jd-line); stroke-width: 1; rx: var(--jd-r); }
+.jd-gbox, .jd-cell, .jd-box { cursor: pointer; }
+.jd svg text { pointer-events: none; }
+.jd-gtitle { font-size: 13px; font-weight: 600; fill: var(--jd-ink); }
+.jd-gsub { font-size: 11px; fill: var(--jd-mute); }
+.jd-chip { font-size: 11.5px; font-weight: 600; fill: var(--jd-ink); font-variant-numeric: tabular-nums; }
+.jd-gedge { fill: none; stroke: var(--jd-edge); }
+.jd-gedge.hot { stroke: var(--jd-ink); }
+.jd-arrow { fill: var(--jd-edge); }
+.jd-arrow-hi { fill: var(--jd-ink); }
+.jd-pill rect { fill: var(--jd-surf); stroke: var(--jd-line); rx: var(--jd-r); }
+.jd-pill text { font-size: 11px; fill: var(--jd-mute); font-variant-numeric: tabular-nums; }
+.jd-dep { fill: none; stroke: var(--jd-ink); stroke-width: 1.4; pointer-events: none; }
+.jd-dep.out { stroke-dasharray: 4 3; }
+
+/* While a job is focused, dim everything that isn't upstream or downstream of it. */
+.jd-focusing .jd-cell[data-i], .jd-focusing .jd-single { opacity: 0.2; }
+.jd-focusing .jd-gedge { opacity: 0.35; }
+.jd-focusing .on { opacity: 1 !important; }
+.jd-focusing .jd-cell.me, .jd-focusing .jd-single.me > .jd-box { stroke: var(--jd-ink); stroke-width: 2; }

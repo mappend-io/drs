@@ -66,6 +66,22 @@ pub async fn get_jobs_for_jgraph(
     .collect::<Result<Vec<_>, _>>()
 }
 
+/// Job states for a jgraph, in the same order as `get_jobs_for_jgraph` (the DAG view's live
+/// updates rely on the two lining up).
+pub async fn get_job_states_for_jgraph(
+    db: &impl GenericClient,
+    id: Uuid,
+) -> Result<Vec<api::object::JobState>, AppError> {
+    db.query_cached(
+        "SELECT state FROM job WHERE jgraph_id = $1 ORDER BY id ASC",
+        &[&id],
+    )
+    .await?
+    .iter()
+    .map(|row| Ok(row.try_get("state")?))
+    .collect()
+}
+
 pub async fn get_job_dependencies_for_jgraph(
     db: &impl GenericClient,
     id: Uuid,

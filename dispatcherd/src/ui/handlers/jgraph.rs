@@ -18,6 +18,8 @@ pub fn router() -> Router<AppState> {
         .route("/failed", get(failed))
         .route("/{id}", get(detail))
         .route("/{id}/dag", get(dag))
+        .route("/{id}/dag.json", get(dag_json))
+        .route("/{id}/dag/states.json", get(dag_states_json))
         .route("/{id}/pause_row", post(pause_jgraph_row))
         .route("/{id}/start_row", post(start_jgraph_row))
         .route("/{id}/bump_priority_up", post(bump_priority_up))
@@ -93,6 +95,26 @@ pub async fn dag(
     let tx = db.transaction().await?;
     let view = crate::ui::views::jgraph::dag(&tx, jgraph_id).await?;
     Ok(Html(view.render()?))
+}
+
+pub async fn dag_json(
+    Path(jgraph_id): Path<Uuid>,
+    State(app_state): State<AppState>,
+) -> Result<impl IntoResponse, AppError> {
+    let mut db = app_state.db_pool.get().await?;
+    let tx = db.transaction().await?;
+    let data = crate::ui::views::jgraph::dag_data(&tx, jgraph_id).await?;
+    Ok(axum::Json(data))
+}
+
+pub async fn dag_states_json(
+    Path(jgraph_id): Path<Uuid>,
+    State(app_state): State<AppState>,
+) -> Result<impl IntoResponse, AppError> {
+    let mut db = app_state.db_pool.get().await?;
+    let tx = db.transaction().await?;
+    let data = crate::ui::views::jgraph::dag_states(&tx, jgraph_id).await?;
+    Ok(axum::Json(data))
 }
 
 pub async fn pause_jgraph_row(

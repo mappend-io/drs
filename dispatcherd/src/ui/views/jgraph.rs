@@ -115,16 +115,28 @@ struct DagNode {
     state: String,
 }
 
-#[derive(Clone, Serialize)]
+#[derive(Clone)]
 struct DagEdge {
     from: Uuid,
     to: Uuid,
 }
 
-#[derive(Clone, Serialize)]
-struct DagData {
+/// Graph data for the jgraph DAG views (static/jgraph-dag.js). Edges are `[from, to]` index
+/// pairs into `nodes` rather than UUID pairs, which keeps the payload small for large graphs.
+#[derive(Serialize)]
+pub struct DagData {
+    jgraph_state: String,
     nodes: Vec<DagNode>,
-    edges: Vec<DagEdge>,
+    edges: Vec<[usize; 2]>,
+}
+
+/// Current job states, in the same order as `DagData::nodes`, polled by the DAG view while the
+/// jgraph is live. A different number of states means jobs were added (a split) and the view
+/// re-fetches the whole graph.
+#[derive(Serialize)]
+pub struct DagStates {
+    jgraph_state: String,
+    states: Vec<String>,
 }
 
 #[derive(Template)]
@@ -132,7 +144,6 @@ struct DagData {
 pub struct JgraphDagView {
     pub top_nav: &'static str,
     pub jgraph: api::object::Jgraph,
-    pub dag_json: String,
 }
 
 // Remove redundant edges to clean up graph presentation
@@ -180,6 +191,27 @@ pub async fn dag(db: &impl GenericClient, jgraph_id: Uuid) -> Result<JgraphDagVi
     let jgraph = repo::query::get_jgraph(db, jgraph_id)
         .await?
         .ok_or(AppError::NotFound)?;
+    Ok(JgraphDagView {
+        top_nav: "jgraphs",
+        jgraph,
+    })
+}
+
+pub async fn dag_states(db: &impl GenericClient, jgraph_id: Uuid) -> Result<DagStates, AppError> {
+    let jgraph = repo::query::get_jgraph(db, jgraph_id)
+        .await?
+        .ok_or(AppError::NotFound)?;
+    let states = repo::query::get_job_states_for_jgraph(db, jgraph_id).await?;
+    Ok(DagStates {
+        jgraph_state: jgraph.state.to_string(),
+        states: states.iter().map(|s| s.to_string()).collect(),
+    })
+}
+
+pub async fn dag_data(db: &impl GenericClient, jgraph_id: Uuid) -> Result<DagData, AppError> {
+    let jgraph = repo::query::get_jgraph(db, jgraph_id)
+        .await?
+        .ok_or(AppError::NotFound)?;
     let jobs = repo::query::get_jobs_for_jgraph(db, jgraph_id).await?;
     let deps = repo::query::get_job_dependencies_for_jgraph(db, jgraph_id).await?;
 
@@ -206,11 +238,16 @@ pub async fn dag(db: &impl GenericClient, jgraph_id: Uuid) -> Result<JgraphDagVi
     // And remove this, to make them apparent if they resurface.
     let edges = transitive_reduction(&edges);
 
-    let dag_json = serde_json::to_string(&DagData { nodes, edges })?;
-    Ok(JgraphDagView {
-        top_nav: "jgraphs",
-        jgraph,
-        dag_json,
+    let index: HashMap<Uuid, usize> = nodes.iter().enumerate().map(|(i, n)| (n.id, i)).collect();
+    let edges = edges
+        .iter()
+        .filter_map(|e| Some([*index.get(&e.from)?, *index.get(&e.to)?]))
+        .collect();
+
+    Ok(DagData {
+        jgraph_state: jgraph.state.to_string(),
+        nodes,
+        edges,
     })
 }
 
