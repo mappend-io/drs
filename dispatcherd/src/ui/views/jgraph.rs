@@ -113,6 +113,8 @@ struct DagNode {
     id: Uuid,
     label: String,
     state: String,
+    /// Split jobs may add jobs when they finish, so the total isn't final until they have.
+    split: bool,
 }
 
 #[derive(Clone)]
@@ -126,6 +128,7 @@ struct DagEdge {
 #[derive(Serialize)]
 pub struct DagData {
     jgraph_state: String,
+    timing: Option<DagTiming>,
     nodes: Vec<DagNode>,
     edges: Vec<[usize; 2]>,
 }
@@ -136,7 +139,36 @@ pub struct DagData {
 #[derive(Serialize)]
 pub struct DagStates {
     jgraph_state: String,
+    timing: Option<DagTiming>,
     states: Vec<String>,
+}
+
+/// Progress timing for the DAG view's ETA, measured on the database's clock so the viewer's
+/// clock doesn't matter. `None` until a job attempt has started.
+#[derive(Serialize)]
+pub struct DagTiming {
+    /// Seconds from the first job attempt starting until the jgraph completed, or until now.
+    elapsed_s: f64,
+    /// Jobs that finished within the last `window_s` seconds.
+    recent_done: i64,
+    /// The throughput window: the last 5 minutes, or less if the jgraph started more recently.
+    window_s: f64,
+}
+
+async fn dag_timing(
+    db: &impl GenericClient,
+    jgraph: &api::object::Jgraph,
+) -> Result<Option<DagTiming>, AppError> {
+    let t = repo::query::get_jgraph_timing(db, jgraph.id).await?;
+    let Some(started) = t.first_started_at else {
+        return Ok(None);
+    };
+    let secs = |d: chrono::TimeDelta| d.num_milliseconds().max(0) as f64 / 1000.0;
+    Ok(Some(DagTiming {
+        elapsed_s: secs(jgraph.completed_at.unwrap_or(t.now) - started),
+        recent_done: t.recent_done,
+        window_s: secs(t.now - started).clamp(1.0, repo::query::JGRAPH_THROUGHPUT_WINDOW_S),
+    }))
 }
 
 #[derive(Template)]
@@ -204,6 +236,7 @@ pub async fn dag_states(db: &impl GenericClient, jgraph_id: Uuid) -> Result<DagS
     let states = repo::query::get_job_states_for_jgraph(db, jgraph_id).await?;
     Ok(DagStates {
         jgraph_state: jgraph.state.to_string(),
+        timing: dag_timing(db, &jgraph).await?,
         states: states.iter().map(|s| s.to_string()).collect(),
     })
 }
@@ -221,6 +254,7 @@ pub async fn dag_data(db: &impl GenericClient, jgraph_id: Uuid) -> Result<DagDat
             id: j.id,
             label: j.label.clone(),
             state: j.state.to_string(),
+            split: j.split,
         })
         .collect();
 
@@ -246,6 +280,7 @@ pub async fn dag_data(db: &impl GenericClient, jgraph_id: Uuid) -> Result<DagDat
 
     Ok(DagData {
         jgraph_state: jgraph.state.to_string(),
+        timing: dag_timing(db, &jgraph).await?,
         nodes,
         edges,
     })

@@ -21,8 +21,10 @@
 
   const STATES = ["Blocked", "Ready", "Running", "Succeeded", "Failed"];
   const HEADER_ORDER = [4, 2, 1, 3, 0]; // failed, running, ready, succeeded, blocked
+  const PROGRESS_ORDER = [3, 4, 2, 1, 0]; // done (succeeded, failed) on the left, then running, ready, blocked
   const CELL = 10, GAP = 2, PITCH = CELL + GAP, PAD = 12, HEAD = 54;
   const MAX_GROUPS = 400; // above this many boxes, group by depth alone
+  const MIN_SHAPE_GROUP = 4; // structurally identical, differently named jobs share a box from this many
   const MAX_LINES = 160; // draw at most this many direct-dependency arrows on hover
   const POLL_ACTIVE_MS = 5000; // Running, Pausing, Failing
   const POLL_PAUSED_MS = 30000; // Paused: nothing should change until someone resumes it
@@ -37,12 +39,30 @@
   const icon = (shapes) => `<svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${shapes}</svg>`;
   let mounts = 0;
 
+  // Title for a box of differently named jobs: their shared start and end, e.g. "export_89c25_…".
+  function affixTitle(labels) {
+    const first = labels[0];
+    let pre = first.length, suf = first.length;
+    for (const l of labels) {
+      let p = 0;
+      while (p < pre && p < l.length && l[p] === first[p]) p++;
+      pre = p;
+      let s = 0;
+      while (s < suf && s < l.length && l[l.length - 1 - s] === first[first.length - 1 - s]) s++;
+      suf = s;
+    }
+    suf = Math.min(suf, first.length - pre); // don't let the two overlap
+    const title = first.slice(0, pre) + "…" + first.slice(first.length - suf);
+    return pre + suf >= 3 ? title : `${fmt(labels.length)} parallel jobs`;
+  }
+
   // ---------- model: depths + grouping ----------
   function build(data) {
     const n = data.nodes.length;
     const id = data.nodes.map((d) => d.id);
     const label = data.nodes.map((d) => d.label);
     const st = data.nodes.map((d) => Math.max(0, STATES.indexOf(d.state)));
+    const split = data.nodes.map((d) => !!d.split);
     const pred = Array.from({ length: n }, () => []);
     const succ = Array.from({ length: n }, () => []);
     for (const [a, b] of data.edges) { pred[b].push(a); succ[a].push(b); }
@@ -57,13 +77,24 @@
       }
     }
 
+    // Pass 1: jobs at the same depth whose labels differ only in their numbers.
     const tmpl = label.map((l) => l.replace(/\d+/g, "#"));
-    let key = (i) => rank[i] + "|" + tmpl[i];
-    if (new Set(label.map((_, i) => key(i))).size > MAX_GROUPS) key = (i) => rank[i] + "|*";
+    const keys = label.map((_, i) => rank[i] + "|" + tmpl[i]);
+    // Pass 2: jobs left alone by their label but structurally identical to siblings, i.e. same
+    // depth, same dependencies and same dependents, share a box. This catches fan-outs like a split
+    // into differently named jobs (a -> {c, d, ..., z} -> b). Small sets keep their named boxes.
+    const count = (ks) => ks.reduce((m, k) => m.set(k, (m.get(k) || 0) + 1), new Map());
+    const byLabel = count(keys);
+    const shape = keys.map((k, i) => byLabel.get(k) > 1 ? null
+      : `${rank[i]}|~|${[...pred[i]].sort((a, b) => a - b)}|${[...succ[i]].sort((a, b) => a - b)}`);
+    const byShape = count(shape.filter(Boolean));
+    shape.forEach((k, i) => { if (k && byShape.get(k) >= MIN_SHAPE_GROUP) keys[i] = k; });
+    if (new Set(keys).size > MAX_GROUPS) keys.forEach((_, i) => { keys[i] = rank[i] + "|*"; });
+
     const byKey = new Map();
     for (let i = 0; i < n; i++) {
-      const k = key(i);
-      if (!byKey.has(k)) byKey.set(k, { rank: rank[i], members: [], mixed: k.endsWith("|*") });
+      const k = keys[i];
+      if (!byKey.has(k)) byKey.set(k, { rank: rank[i], members: [], mixed: k.endsWith("|*"), shaped: k.includes("|~|") });
       byKey.get(k).members.push(i);
     }
     const groups = [...byKey.values()], gid = new Int32Array(n);
@@ -74,6 +105,7 @@
       G.ranges = [];
       if (G.members.length === 1) { G.title = label[G.members[0]]; return; }
       if (G.mixed) { G.title = `Depth ${G.rank} (mixed labels)`; return; }
+      if (G.shaped) { G.title = affixTitle(G.members.map((m) => label[m])); return; }
       // Title is the shared template, keeping numbers that are the same for every member.
       const nums = G.members.map((m) => label[m].match(/\d+/g) || []);
       let slot = 0;
@@ -92,7 +124,7 @@
       ge.set(k, (ge.get(k) || 0) + 1);
     }
     const gedges = [...ge].map(([k, c]) => { const [a, b] = k.split(">").map(Number); return { a, b, c }; });
-    return { n, id, label, st, pred, succ, rank, groups, gid, gedges };
+    return { n, id, label, st, split, pred, succ, rank, groups, gid, gedges };
   }
 
   function layout(M, tb) {
@@ -143,7 +175,9 @@
     container.innerHTML = `
       <div class="jd-top">
         <div class="jd-legend">${STATES.map((s, k) => `<span>${swatch(k)}${s} <b>–</b></span>`).join("")}</div>
+        <div class="jd-progress-text"></div>
       </div>
+      <div class="jd-progress">${PROGRESS_ORDER.map((s) => `<i class="s${s}" hidden></i>`).join("")}</div>
       <div class="jd-canvas">
         <svg></svg>
         <div class="jd-zoom">
@@ -166,6 +200,8 @@
     const canvas = container.querySelector(".jd-canvas");
     const info = container.querySelector(".jd-info");
     const legend = container.querySelector(".jd-legend");
+    const progText = container.querySelector(".jd-progress-text");
+    const progBar = [...container.querySelectorAll(".jd-progress > i")];
     const live = container.querySelector(".jd-live");
     const liveRing = live.querySelector(".jd-live-ring");
     const liveLabel = live.querySelector(".jd-live-label");
@@ -326,6 +362,47 @@
       }).join("");
     }
 
+    // ---------- overall progress and ETA ----------
+    const dur = (s) => {
+      if (s < 60) return `${Math.max(1, Math.round(s))} s`;
+      const m = Math.round(s / 60);
+      return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h ${m % 60} min`;
+    };
+    function drawProgress() {
+      const c = [0, 0, 0, 0, 0];
+      M.st.forEach((s) => c[s]++);
+      const total = M.n, done = c[3] + c[4];
+      progBar.forEach((el, k) => {
+        const n = c[PROGRESS_ORDER[k]];
+        el.hidden = !n;
+        el.style.flexGrow = n;
+      });
+
+      // Same percentage as the jgraph list's progress bar (JgraphProgress::progress).
+      const failingState = jgraphState === "Failing" || jgraphState === "Failed";
+      const pct = jgraphState === "Succeeded" ? 100 : Math.floor(((failingState ? done : c[3]) / total) * 100);
+
+      // The ETA projects recent throughput (jobs finished in the last few minutes) over the jobs
+      // left. It's only shown while Running: a failing jgraph's blocked jobs never run. Until every
+      // split job has finished the total can still grow, so it's a lower bound.
+      let detail, tip = "";
+      const t = timing;
+      if (jgraphState === "Succeeded") detail = t ? `done in ${dur(t.elapsed_s)}` : "done";
+      else if (jgraphState === "Failed") detail = t ? `failed after ${dur(t.elapsed_s)}` : "failed";
+      else if (jgraphState !== "Running") detail = String(jgraphState || "").toLowerCase();
+      else if (!t) detail = "not started";
+      else if (t.recent_done >= 3 && total > done) {
+        const perSec = t.recent_done / t.window_s, eta = (total - done) / perSec;
+        const splitsPending = M.split.some((sp, i) => sp && M.st[i] !== 3 && M.st[i] !== 4);
+        detail = `${splitsPending ? "at least " : ""}~${dur(Math.max(eta, 60))} left`;
+        tip = `Estimated from ${fmt(t.recent_done)} jobs finished in the last ${dur(t.window_s)} ` +
+          `(${(perSec * 60).toFixed(1)} per minute).` +
+          (splitsPending ? " Split jobs still to finish may add more jobs, so this is a lower bound." : "");
+      } else detail = `${dur(t.elapsed_s)} elapsed`;
+      progText.innerHTML = `<b>${pct}%</b>${detail ? ` · ${esc(detail)}` : ""}`;
+      progText.title = tip;
+    }
+
     // ---------- focus ----------
     function walk(start, next) {
       const seen = new Set([start]), q = [start];
@@ -400,14 +477,15 @@
       const G = M.groups[gi];
       const counts = HEADER_ORDER.filter((s) => G.counts[s]).map((s) => `${swatch(s)} ${fmt(G.counts[s])} ${STATES[s].toLowerCase()}`).join(" &nbsp;");
       const span = G.ranges.length ? ` · # spans ${G.ranges.join(", ")}` : "";
+      const why = G.shaped ? " with the same dependencies and dependents" : "";
       if (compact) {
-        info.innerHTML = `<b>${esc(G.title)}</b> · ${fmt(G.members.length)} jobs at depth ${G.rank}${span} · ${counts}`;
+        info.innerHTML = `<b>${esc(G.title)}</b> · ${fmt(G.members.length)} jobs${why} at depth ${G.rank}${span} · ${counts}`;
         return;
       }
       const ins = M.gedges.filter((e) => e.b === gi), outs = M.gedges.filter((e) => e.a === gi);
       const deps = (es, side) => es.map((e) => `<li>${esc(M.groups[e[side]].title)}: ${fmt(e.c)} dependencies</li>`).join("") || "<li>nothing</li>";
       info.innerHTML = `<h2>${esc(G.title)}</h2>
-        <p>${fmt(G.members.length)} jobs at depth ${G.rank}${span}</p>
+        <p>${fmt(G.members.length)} jobs${why} at depth ${G.rank}${span}</p>
         <p>${counts}</p>
         <p><b>Fed by</b></p><ul>${deps(ins, "a")}</ul>
         <p><b>Feeds</b></p><ul>${deps(outs, "b")}</ul>`;
@@ -416,7 +494,7 @@
       const hint = "Hover a job to trace its dependencies; click to open it.";
       info.innerHTML = compact ? hint
         : `<h2>${fmt(M.n)} jobs in ${fmt(M.groups.length)} boxes</h2>
-           <p>Jobs at the same depth whose labels differ only by numbers share a box, one cell per job. ${hint}</p>`;
+           <p>Jobs at the same depth share a box, one cell per job, when their labels differ only by numbers or when they have exactly the same dependencies and dependents. ${hint}</p>`;
     }
 
     // Resolve the pointer to a job or a box. Anywhere in a box's cell grid (gaps and padding
@@ -480,7 +558,7 @@
     }).observe(canvas);
 
     // ---------- loading and live updates ----------
-    let jgraphState = null, timer = 0, inflight = false, gone = false, failing = false;
+    let jgraphState = null, timer = 0, inflight = false, gone = false, failing = false, timing = null;
     let lastUpdated = null, nextAt = 0, ticker = 0;
 
     // The status pill: what the view is doing, and a ring that fills up until the next update.
@@ -530,6 +608,7 @@
     async function load(refresh) {
       const data = await fetchJson(opts.url);
       jgraphState = data.jgraph_state;
+      timing = data.timing;
       clearFocus();
       lastUpdated = new Date();
       if (!data.nodes.length) { message("This jgraph has no jobs yet."); return; }
@@ -537,6 +616,7 @@
       const before = refresh && M ? new Set(M.id) : null;
       M = build(data);
       drawLegend();
+      drawProgress();
       relayout(refresh && userMoved);
       showDefault();
       // After a split, highlight the jobs it added.
@@ -561,9 +641,11 @@
       try {
         const d = await fetchJson(opts.statesUrl);
         jgraphState = d.jgraph_state;
+        timing = d.timing;
         // Splits only ever add jobs, so a different count means the structure changed.
         if (d.states.length !== (M ? M.n : 0)) await load(true);
         else if (M) applyStates(d.states);
+        if (M) drawProgress();
         lastUpdated = new Date();
         failing = false;
       } catch (err) {

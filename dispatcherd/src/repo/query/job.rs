@@ -1,5 +1,6 @@
 use crate::repo::DbExt;
 use crate::{AppError, api};
+use chrono::{DateTime, Utc};
 use deadpool_postgres::GenericClient;
 use tokio_postgres::Row;
 use uuid::Uuid;
@@ -80,6 +81,38 @@ pub async fn get_job_states_for_jgraph(
     .iter()
     .map(|row| Ok(row.try_get("state")?))
     .collect()
+}
+
+/// Window over which the DAG view measures recent throughput for its ETA.
+pub const JGRAPH_THROUGHPUT_WINDOW_S: f64 = 300.0;
+
+/// Inputs for a jgraph's progress estimate, all on the database's clock.
+pub struct JgraphTiming {
+    /// Jobs that finished within the last `JGRAPH_THROUGHPUT_WINDOW_S` seconds.
+    pub recent_done: i64,
+    /// When the jgraph's first job attempt started, if any has.
+    pub first_started_at: Option<DateTime<Utc>>,
+    pub now: DateTime<Utc>,
+}
+
+pub async fn get_jgraph_timing(
+    db: &impl GenericClient,
+    id: Uuid,
+) -> Result<JgraphTiming, AppError> {
+    let row = db
+        .query_one_cached(
+            "SELECT (SELECT count(*) FROM job
+                      WHERE jgraph_id = $1 AND completed_at > now() - make_interval(secs => $2)) AS recent_done,
+                    (SELECT min(started_at) FROM job_attempt WHERE jgraph_id = $1) AS first_started_at,
+                    now() AS now",
+            &[&id, &JGRAPH_THROUGHPUT_WINDOW_S],
+        )
+        .await?;
+    Ok(JgraphTiming {
+        recent_done: row.try_get("recent_done")?,
+        first_started_at: row.try_get("first_started_at")?,
+        now: row.try_get("now")?,
+    })
 }
 
 pub async fn get_job_dependencies_for_jgraph(

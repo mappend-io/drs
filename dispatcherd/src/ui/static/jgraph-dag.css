@@ -29,6 +29,15 @@
 .jd-top { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; }
 .jd-legend { display: flex; flex-wrap: wrap; gap: 4px 14px; font-size: 13px; color: var(--jd-mute); }
 
+/* Overall progress: a summary at the end of the legend row, and a full-width bar of job states. */
+.jd-progress-text { margin-left: auto; font-size: 13px; color: var(--jd-mute); white-space: nowrap; }
+.jd-progress-text b { color: var(--jd-ink); font-weight: 600; font-variant-numeric: tabular-nums; }
+.jd-progress-text[title]:not([title=""]) { cursor: help; }
+.jd-progress { display: flex; gap: 2px; height: 6px; flex: none; }
+.jd-progress > i { flex: 0 0 0; min-width: 0; background: var(--c); border-radius: var(--jd-r-sm); transition: flex-grow 0.6s ease; }
+.jd-progress > i[hidden] { display: none; }
+@media (prefers-reduced-motion: reduce) { .jd-progress > i { transition: none; } }
+
 /* Live status pill: a dot inside a ring that fills up until the next update. */
 .jd-live {
   --live: #16a34a;
