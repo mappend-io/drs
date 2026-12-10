@@ -1,3 +1,4 @@
+pub mod admin;
 pub mod context;
 pub mod dashboard;
 pub mod jgraph;

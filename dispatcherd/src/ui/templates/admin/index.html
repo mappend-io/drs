@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+
+{% block title %}Admin{% endblock %}
+
+{%- block content %}
+<div class="pb-5 sm:flex sm:items-center sm:justify-between">
+  <h1 class="text-2xl/7 font-bold text-gray-900 sm:truncate sm:text-3xl sm:tracking-tight">Admin</h1>
+</div>
+
+{% include "admin/partials/queue.html" %}
+{%- endblock %}

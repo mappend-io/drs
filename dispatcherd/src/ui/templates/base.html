@@ -32,9 +32,12 @@
                 <a href="/jgraph/" {% if top_nav is defined && top_nav == "jgraphs" %}aria-current="page"{% endif %}>Jgraphs</a>
                 <a href="/job/" {% if top_nav is defined && top_nav == "jobs" %}aria-current="page"{% endif %}>Jobs</a>
                 <a href="/worker/" {% if top_nav is defined && top_nav == "workers" %}aria-current="page"{% endif %}>Workers</a>
+                <a href="/admin/" {% if top_nav is defined && top_nav == "admin" %}aria-current="page"{% endif %}>Admin</a>
               </div>
             </div>
-            <div class="hidden sm:ml-6 sm:flex sm:items-center">
+            <div class="ml-6 flex items-center">
+              <!-- Shown on every page while the job queue is disabled (see Admin) -->
+              <div hx-get="/admin/queue/badge" hx-trigger="load, every 15s, queue-changed from:body"></div>
               <!-- Notification icon omitted -->
               <!-- Profile dropdown omitted -->
             </div>
@@ -61,6 +64,7 @@
             <a href="/jgraph/" {% if top_nav is defined && top_nav == "jgraphs" %}aria-current="page"{% endif %}>Jgraphs</a>
             <a href="/job/" {% if top_nav is defined && top_nav == "jobs" %}aria-current="page"{% endif %}>Jobs</a>
             <a href="/worker/" {% if top_nav is defined && top_nav == "workers" %}aria-current="page"{% endif %}>Workers</a>
+            <a href="/admin/" {% if top_nav is defined && top_nav == "admin" %}aria-current="page"{% endif %}>Admin</a>
           </div>
           <!-- Profile, settings, etc. omitted -->
         </el-disclosure>

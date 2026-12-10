@@ -11,12 +11,14 @@ pub async fn take_ready_job(
     let now = Utc::now();
     let running_job_id = Uuid::now_v7();
 
-    // Find a candidate, if possible
+    // Find a candidate, if possible. While the queue is disabled (queue_control) nothing is a
+    // candidate, so the worker is told there's no job, exactly as if the queue were empty.
     let candidate = db
         .query_opt_cached(
             "SELECT job_id, jgraph_id, image, bin, split, max_memory_mb, max_runtime_m
                FROM ready_job
               WHERE max_memory_mb <= $1
+                AND (SELECT enabled FROM queue_control)
               ORDER BY priority DESC, jgraph_id ASC, queued_at ASC
               LIMIT 1
               FOR UPDATE SKIP LOCKED",

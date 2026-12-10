@@ -1,0 +1,7 @@
+{%- if !queue.enabled -%}
+<a href="/admin/"
+   class="inline-flex items-center gap-x-1.5 rounded-md border-0 bg-red-50 px-2.5 py-1 text-xs font-medium whitespace-nowrap text-red-700 inset-ring inset-ring-red-600/20 hover:bg-red-100 hover:text-red-800">
+  <svg viewBox="0 0 6 6" aria-hidden="true" class="size-1.5 fill-red-500"><circle r="3" cx="3" cy="3" /></svg>
+  Queue disabled
+</a>
+{%- endif -%}
