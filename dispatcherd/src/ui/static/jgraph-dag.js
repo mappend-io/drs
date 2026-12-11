@@ -648,7 +648,7 @@
         if (M) drawProgress();
         lastUpdated = new Date();
         failing = false;
-      } catch (err) {
+      } catch {
         if (gone) message("This jgraph no longer exists.");
         else failing = true; // transient; retry on the next tick
       } finally {

@@ -1,6 +1,9 @@
 FROM debian:trixie-slim
 
-RUN apt-get update && apt-get install -y \
+# Versions aren't pinned: the trixie-slim base moves with Debian point releases, and a pin
+# would break the build each time one replaces the pinned version.
+# hadolint ignore=DL3008
+RUN apt-get update && apt-get install -y --no-install-recommends \
     ca-certificates \
     curl \
     && rm -rf /var/lib/apt/lists/*
