@@ -44,7 +44,7 @@
       </div>
       <div class="border-t border-gray-100 px-4 py-6 sm:col-span-2 sm:px-0">
         <dt class="text-sm/6 font-medium text-gray-900">Image</dt>
-        <dd class="mt-1 text-sm/6 text-gray-700 sm:mt-2"><code>{{ job.image }}</code></dd>
+        <dd class="mt-1 text-sm/6 text-gray-700 sm:mt-2 wrap-anywhere"><code>{{ job.image }}</code></dd>
       </div>
       <div class="border-t border-gray-100 px-4 py-6 sm:col-span-2 sm:px-0">
         <dt class="text-sm/6 font-medium text-gray-900">Bin</dt>
@@ -153,7 +153,7 @@
               <dl class="divide-y divide-gray-100">
                 <div class="px-4 py-6 sm:grid sm:grid-cols-3 sm:gap-4 sm:px-6">
                   <dt class="text-sm font-medium text-gray-900">Outcome</dt>
-                  <dd class="mt-1 text-sm/6 text-gray-700 sm:col-span-2 sm:mt-0">{{ attempt.outcome() }}</dd>
+                  <dd class="mt-1 text-sm/6 text-gray-700 sm:col-span-2 sm:mt-0 wrap-anywhere">{{ attempt.outcome() }}</dd>
                 </div>
                 <div class="px-4 py-6 sm:grid sm:grid-cols-3 sm:gap-4 sm:px-6">
                   <dt class="text-sm font-medium text-gray-900">Worker hostname</dt>
@@ -172,9 +172,11 @@
                 </div>
                 {% endif %}
                 {% if let Some(stderr) = attempt.stderr_tail && !stderr.is_empty() %}
-                <div class="px-4 py-6 sm:grid sm:grid-cols-3 sm:gap-4 sm:px-6">
-                  <dt class="text-sm font-medium text-gray-900">Stderr (excerpt)</dt>
-                  <dd class="mt-1 text-sm/6 text-gray-700 sm:col-span-2 sm:mt-0"><code>{{ stderr }}</code></dd>
+                <div class="px-4 py-6 sm:px-6">
+                  <dt class="text-sm font-medium text-gray-900">Stderr (last lines)</dt>
+                  <dd class="mt-3">
+                    <pre class="overflow-x-auto rounded-md bg-gray-50 px-4 py-3 font-mono text-xs/5 text-gray-800 inset-ring inset-ring-gray-200"><code>{{ stderr }}</code></pre>
+                  </dd>
                 </div>
                 {% endif %}
                 {% if let Some(stdout_path) = attempt.stdout_zst_path %}
