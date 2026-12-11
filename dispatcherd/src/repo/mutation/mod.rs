@@ -1,4 +1,5 @@
 use crate::AppError;
+use crate::api;
 use crate::api::object::{JgraphState, JobState};
 use crate::repo::DbExt;
 use chrono::{DateTime, Utc};
@@ -112,6 +113,73 @@ pub async fn destroy_jgraph(db: &impl GenericClient, id: Uuid) -> Result<bool, A
         .execute_cached("DELETE FROM jgraph WHERE id = $1", &[&id])
         .await?;
     Ok(rows > 0)
+}
+
+/// Removes up to `limit` of a context's Failed jgraphs in label order (their jobs, attempts and
+/// queue entries cascade), or with `dry_run` only lists them. Failing jgraphs still have running
+/// jobs, so they're only counted.
+///
+/// # Errors
+///
+/// Returns an error if a database query fails.
+pub async fn remove_failed_jgraphs(
+    db: &impl GenericClient,
+    context: &str,
+    dry_run: bool,
+    limit: Option<i64>,
+) -> Result<api::output::ContextRemoveFailed, AppError> {
+    // LIMIT NULL means no limit
+    let sql = if dry_run {
+        "SELECT id, label FROM jgraph
+          WHERE context = $1 AND state = $2
+          ORDER BY label, id
+          LIMIT $3"
+    } else {
+        "DELETE FROM jgraph
+          WHERE id IN (SELECT id FROM jgraph
+                        WHERE context = $1 AND state = $2
+                        ORDER BY label, id
+                        LIMIT $3
+                        FOR UPDATE)
+         RETURNING id, label"
+    };
+    let rows = db
+        .query_cached(sql, &[&context, &JgraphState::Failed, &limit])
+        .await?;
+    let mut removed = rows
+        .iter()
+        .map(|row| {
+            Ok(api::output::RemovedJgraph {
+                id: row.try_get("id")?,
+                label: row.try_get("label")?,
+            })
+        })
+        .collect::<Result<Vec<_>, tokio_postgres::Error>>()?;
+    removed.sort_by(|a, b| a.label.cmp(&b.label).then(a.id.cmp(&b.id)));
+
+    let counts = db
+        .query_one_cached(
+            "SELECT count(*) FILTER (WHERE state = $2) AS failed,
+                    count(*) FILTER (WHERE state = $3) AS failing
+               FROM jgraph
+              WHERE context = $1",
+            &[&context, &JgraphState::Failed, &JgraphState::Failing],
+        )
+        .await?;
+    let failed: i64 = counts.try_get("failed")?;
+    // A dry run removed nothing, so what it listed is still counted in `failed`
+    let remaining = if dry_run {
+        failed.saturating_sub(i64::try_from(removed.len()).unwrap_or(i64::MAX))
+    } else {
+        failed
+    };
+
+    Ok(api::output::ContextRemoveFailed {
+        dry_run,
+        removed,
+        remaining,
+        failing_count: counts.try_get("failing")?,
+    })
 }
 
 pub async fn destroy_context(

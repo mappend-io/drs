@@ -55,6 +55,23 @@ pub enum ContextCommands {
         name: String,
         priority: i64,
     },
+    /// Remove the context's failed jgraphs and print their labels as a|b|c, ready to re-dispatch
+    /// with --vars s2:...,tokens=@<file>. Jgraphs still failing are left in place.
+    ///
+    /// Labels are written as each batch is removed, so redirect stdout to a file: if the command
+    /// is interrupted, the file still holds every label removed so far.
+    RemoveFailed {
+        name: String,
+        /// List the failed jgraphs without removing them
+        #[arg(long)]
+        dry_run: bool,
+        /// Print ids and labels as JSON instead of a|b|c, once all batches are done
+        #[arg(long)]
+        json: bool,
+        /// Jgraphs to remove per request
+        #[arg(long, default_value_t = 1000, value_parser = clap::value_parser!(i64).range(1..))]
+        batch_size: i64,
+    },
     Delete {
         name: String,
     },
@@ -71,6 +88,11 @@ pub struct JgraphDispatchArgs {
     ///   --vars file:./vars.json (Expects an array of JSON objects, each will be applied to a new jgraph)
     ///   --vars s2:level=7,var_name=TOKEN,tokens=34694|6018c (S2 L7's)
     ///   --vars s2:level=7,var_name=TOKEN,tokens=x (whole world at S2 L7)
+    ///   --vars s2:level=7,var_name=TOKEN,tokens=@FILE (tokens read from FILE, separated by | or whitespace)
+    #[allow(
+        clippy::doc_markdown,
+        reason = "clap prints this as --help text verbatim, so backticks would show"
+    )]
     #[arg(long, value_parser = clap::value_parser!(VarsSource), verbatim_doc_comment)]
     pub vars: Option<VarsSource>,
 
@@ -263,7 +285,16 @@ fn parse_s2(payload: &str) -> Result<VarsSource, String> {
             }
             "var_name" => var_name = Some(v.to_string()),
             "tokens" => {
-                tokens = Some(v.split('|').map(str::to_string).collect());
+                tokens = Some(match v.strip_prefix('@') {
+                    // A file, for token lists too long for one command-line argument
+                    Some(path) => std::fs::read_to_string(path)
+                        .map_err(|e| format!("Could not read tokens file '{path}': {e}"))?
+                        .split(|c: char| c == '|' || c.is_whitespace())
+                        .filter(|t| !t.is_empty())
+                        .map(str::to_string)
+                        .collect(),
+                    None => v.split('|').map(str::to_string).collect(),
+                });
             }
             other => return Err(format!("Unknown S2 key '{other}'")),
         }

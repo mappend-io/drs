@@ -75,3 +75,14 @@ pub struct WorkerHeartbeat {
     pub started_at: DateTime<Utc>,
     pub running_job_ids: Vec<Uuid>,
 }
+
+#[derive(Debug, Deserialize, Clone, Serialize)]
+pub struct ContextRemoveFailed {
+    /// Only list the failed jgraphs, don't remove them.
+    #[serde(default)]
+    pub dry_run: bool,
+    /// Handle at most this many jgraphs, in label order, so a large context can be worked
+    /// through in short requests. No limit if absent.
+    #[serde(default)]
+    pub limit: Option<i64>,
+}

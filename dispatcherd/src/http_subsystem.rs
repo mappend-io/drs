@@ -22,6 +22,7 @@ impl IntoSubsystem<anyhow::Error> for Subsystem {
             .route("/{id}/start", post(start_context))
             .route("/{id}/pause", post(pause_context))
             .route("/{id}/prioritize", post(prioritize_context))
+            .route("/{id}/remove_failed", post(remove_failed_context))
             .route("/{id}", delete(delete_context));
 
         let jgraph_routes = Router::new()

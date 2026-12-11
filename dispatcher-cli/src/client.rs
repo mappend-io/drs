@@ -106,6 +106,27 @@ impl Client {
         self.handle_response(res, "Could not delete context").await
     }
 
+    pub async fn remove_failed_context(
+        &self,
+        name: &str,
+        req: api::input::ContextRemoveFailed,
+    ) -> Result<api::output::ContextRemoveFailed> {
+        let url = format!(
+            "{}/{}/{}/remove_failed",
+            self.dispatcherd_url, "api/v1/context", name
+        );
+        // A batch of jgraphs with many jobs each can take longer than the default timeout
+        let res = self
+            .client
+            .post(url)
+            .timeout(std::time::Duration::from_secs(120))
+            .json(&req)
+            .send()
+            .await?;
+        self.handle_response(res, "Could not remove failed jgraphs")
+            .await
+    }
+
     pub async fn create_jgraph(
         &self,
         req: api::input::JgraphCreate,
