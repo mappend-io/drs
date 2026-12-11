@@ -38,14 +38,14 @@ async fn static_cache_headers(req: Request, next: Next) -> Response {
     let path = req.uri().path().to_string();
     let mut response = next.run(req).await;
 
-    let cache_value = if path.ends_with(".woff2") || path.ends_with(".woff") {
-        "public, max-age=31536000, immutable"
-    } else if path.ends_with(".css") {
-        "public, max-age=60, must-revalidate"
-    } else if path.ends_with(".js") {
-        "public, max-age=60, must-revalidate"
-    } else {
-        "public, max-age=300"
+    let extension = std::path::Path::new(&path)
+        .extension()
+        .and_then(|e| e.to_str())
+        .map(str::to_ascii_lowercase);
+    let cache_value = match extension.as_deref() {
+        Some("woff2" | "woff") => "public, max-age=31536000, immutable",
+        Some("css" | "js") => "public, max-age=60, must-revalidate",
+        _ => "public, max-age=300",
     };
 
     response

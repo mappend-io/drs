@@ -14,7 +14,7 @@
  *   url: "/jgraph/<id>/dag.json", statesUrl: "/jgraph/<id>/dag/states.json", compact: true,
  *   legendTarget: (state) => "jobs-" + state.toLowerCase(), // optional: legend links to these ids
  *   fullUrl: "/jgraph/<id>/dag" }) // optional: adds a full-screen button to the graph toolbar
- * Requires the d3 (v7) and dagre (0.8) globals.
+ * Requires the d3 (v7) and dagre (v3) globals.
  */
 (function () {
   "use strict";

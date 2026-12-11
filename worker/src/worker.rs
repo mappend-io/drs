@@ -6,7 +6,7 @@ use anyhow::{Context, Result, bail};
 use async_compression::tokio::bufread::{GzipDecoder, ZstdEncoder};
 use chrono::Utc;
 use dispatcherd::api;
-use rand::Rng;
+use rand::RngExt;
 use reqwest::multipart::{Form, Part};
 use std::collections::HashMap;
 use std::path::Path;
@@ -43,8 +43,8 @@ impl Worker {
         )?));
 
         let worker_id = config.worker_id.unwrap_or(Uuid::now_v7());
-        let hostname = sysinfo::System::host_name().unwrap_or_else(|| "unknown".into());
-        let os_version = sysinfo::System::long_os_version().unwrap_or_else(|| "unknown".into());
+        let hostname = sysinfo::System::host_name().unwrap_or_else(|_| "unknown".into());
+        let os_version = sysinfo::System::long_os_version().unwrap_or_else(|_| "unknown".into());
 
         Ok(Self {
             config,
@@ -123,7 +123,7 @@ impl Worker {
             let heartbeat_interval = self.config.heartbeat_interval;
             let worker = self.clone();
             let shutdown_token = shutdown_token.clone();
-            let mut sys = sysinfo::System::new();
+            let mut sys = sysinfo::System::new().context("Could not read system information")?;
 
             // Initial refresh to populate baseline CPU stats
             sys.refresh_cpu_usage();

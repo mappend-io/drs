@@ -3,44 +3,42 @@ name = "dispatcherd"
 version.workspace = true
 edition.workspace = true
 authors.workspace = true
+license.workspace = true
 
 [dependencies]
-anyhow = "1.0.102"
-askama = "0.16.0"
-async-compression = { version = "0.4.41", features = ["tokio", "gzip", "zstd"] }
-async-trait = "0.1.89"
-aws-config = { version = "1.8.18", features = ["rustls"] }
-aws-sdk-s3 = { version = "1.135.0", features = ["rustls"] }
+anyhow = "1.0.105"
+askama = "0.16.1"
+async-compression = { version = "0.4.54", features = ["tokio", "gzip", "zstd"] }
+async-trait = "0.1.92"
+aws-config = { version = "1.14.0", features = ["rustls"] }
+aws-sdk-s3 = { version = "1.165.0", features = ["rustls"] }
 axum = { version = "0.8.9", features = ["default", "macros", "multipart"] }
-bytes = "1.11.1"
-bytesize = { version = "2.3.1", features = ["serde"] }
-chrono = { version = "0.4.44", features = ["serde"] }
-clap = { version = "4.6.1", features = ["derive", "env"] }
-deadpool-postgres = "0.14.1"
+bytes = "1.12.2"
+chrono = { version = "0.4.46", features = ["serde"] }
+clap = { version = "4.6.10", features = ["derive", "env"] }
+deadpool-postgres = "0.15.0"
 dotenvy = "0.15.7"
 humansize = "2.1.3"
-humantime = "2.3.0"
+humantime = "2.4.0"
 jgraph = { workspace = true }
-metrics = "0.24.5"
-metrics-exporter-prometheus = "0.18.3"
+metrics = "0.25.1"
+metrics-exporter-prometheus = "0.19.0"
 mime_guess = "2.0.5"
-postgres-types = { version = "0.2.13", features = ["derive"] }
-#refinery = { version = "0.9.1", features = ["tokio-postgres-rustls"] }
-refinery = { git = "https://github.com/rust-db/refinery", rev = "458951a4adcfea7e9488c3329af205b002fe7a02", features = ["tokio-postgres-rustls"] }
-rust-embed = "8.11.0"
-rustls = "0.23.40"
-rustls-native-certs = "0.8.4"
-serde = { version = "1.0.228", features = ["derive"] }
-serde_json = "1.0.149"
-strum = { version = "0.28.0", features = ["derive"] }
+postgres-types = { version = "0.2.15", features = ["derive"] }
+refinery = { version = "0.10.0", features = ["tokio-postgres-rustls"] }
+rust-embed = "8.14.0"
+rustls = "0.23.48"
+rustls-native-certs = "0.8.5"
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0.157"
 strum_macros = "0.28.0"
-thiserror = "2.0.18"
-tokio = { version = "1.52.3", features = ["full"] }
-tokio-graceful-shutdown = "0.19.3"
-tokio-postgres = { version = "0.7.17", features = ["with-uuid-1", "with-chrono-0_4", "with-serde_json-1"] }
+thiserror = "2.0.21"
+tokio = { version = "1.54.1", features = ["full"] }
+tokio-graceful-shutdown = "0.20.0"
+tokio-postgres = { version = "0.7.19", features = ["with-uuid-1", "with-chrono-0_4", "with-serde_json-1"] }
 tokio-postgres-rustls = { version = "0.14.0", features = ["aws-lc-rs", "webpki-roots"] }
-tower-http = { version = "0.6.10", features = ["trace"] }
+tower-http = { version = "0.7.1", features = ["trace"] }
 tracing = "0.1.44"
 tracing-subscriber = { version = "0.3.23", features = ["json", "env-filter"] }
-uuid = { version = "1.23.1", features = ["serde", "v4", "v5", "v7"] }
-webpki-roots = "1.0.7"
+uuid = { version = "1.29.3", features = ["serde", "v4", "v5", "v7"] }
+webpki-roots = "1.0.12"
