@@ -32,6 +32,7 @@ pub async fn return_failed_job(
         jgraph_id: Uuid,
         worker_id: Uuid,
         retries_remaining: i32,
+        reaps_remaining: i32,
         next_max_memory_mb: i32,
         next_max_runtime_m: i32,
         jgraph_state: JgraphState,
@@ -39,7 +40,7 @@ pub async fn return_failed_job(
     }
 
     let rjob = db.query_opt_cached(
-        "SELECT r.job_id, r.jgraph_id, r.worker_id, j.retries_remaining, j.next_max_memory_mb, j.next_max_runtime_m, g.state, g.priority
+        "SELECT r.job_id, r.jgraph_id, r.worker_id, j.retries_remaining, j.next_max_memory_mb, j.next_max_runtime_m, g.state, g.priority, j.reaps_remaining
            FROM running_job r
            JOIN job j ON j.id = r.job_id
            JOIN jgraph g ON g.id = r.jgraph_id
@@ -56,6 +57,7 @@ pub async fn return_failed_job(
                     next_max_runtime_m: row.try_get::<_, i32>(5)?,
                     jgraph_state: row.try_get::<_, JgraphState>(6)?,
                     jgraph_priority: row.try_get::<_, i64>(7)?,
+                    reaps_remaining: row.try_get::<_, i32>(8)?,
                 })
             }).transpose()?
         .ok_or(AppError::NotFound)?;
@@ -94,36 +96,57 @@ pub async fn return_failed_job(
     )
     .await?;
 
-    if rjob.retries_remaining > 0 {
-        // Bump memory/runtime ceiling if that's what failed it
-        let (new_next_max_memory_mb, new_next_max_runtime_m) = match failure_reason {
-            api::object::FailureReason::MemoryExceeded => {
-                (rjob.next_max_memory_mb * 2, rjob.next_max_runtime_m)
-            }
-            api::object::FailureReason::RuntimeExceeded => {
-                (rjob.next_max_memory_mb, rjob.next_max_runtime_m * 2)
-            }
-            _ => (rjob.next_max_memory_mb, rjob.next_max_runtime_m),
-        };
+    // A worker fault means the job's code never ran, so it uses a reap (the budget for jobs lost
+    // through no fault of their own, as when an orphaned job is reaped) instead of a retry
+    let worker_fault = matches!(failure_reason, api::object::FailureReason::WorkerFault(_));
+    let attempts_remaining = if worker_fault {
+        rjob.reaps_remaining
+    } else {
+        rjob.retries_remaining
+    };
 
-        // Decrement retries, bump memory/runtime and put the job back to Ready
-        db.execute_cached(
-            "UPDATE job
-                SET state = $1,
-                    retries_remaining = retries_remaining - 1,
-                    last_runtime_ms = $2,
-                    next_max_memory_mb = $3,
-                    next_max_runtime_m = $4
-              WHERE id = $5",
-            &[
-                &JobState::Ready,
-                &input.actual_runtime_ms,
-                &new_next_max_memory_mb,
-                &new_next_max_runtime_m,
-                &rjob.job_id,
-            ],
-        )
-        .await?;
+    if attempts_remaining > 0 {
+        if worker_fault {
+            // Nothing ran, so the job's limits and last runtime stay as they were
+            db.execute_cached(
+                "UPDATE job
+                    SET state = $1,
+                        reaps_remaining = reaps_remaining - 1
+                  WHERE id = $2",
+                &[&JobState::Ready, &rjob.job_id],
+            )
+            .await?;
+        } else {
+            // Bump memory/runtime ceiling if that's what failed it
+            let (new_next_max_memory_mb, new_next_max_runtime_m) = match failure_reason {
+                api::object::FailureReason::MemoryExceeded => {
+                    (rjob.next_max_memory_mb * 2, rjob.next_max_runtime_m)
+                }
+                api::object::FailureReason::RuntimeExceeded => {
+                    (rjob.next_max_memory_mb, rjob.next_max_runtime_m * 2)
+                }
+                _ => (rjob.next_max_memory_mb, rjob.next_max_runtime_m),
+            };
+
+            // Decrement retries, bump memory/runtime and put the job back to Ready
+            db.execute_cached(
+                "UPDATE job
+                    SET state = $1,
+                        retries_remaining = retries_remaining - 1,
+                        last_runtime_ms = $2,
+                        next_max_memory_mb = $3,
+                        next_max_runtime_m = $4
+                  WHERE id = $5",
+                &[
+                    &JobState::Ready,
+                    &input.actual_runtime_ms,
+                    &new_next_max_memory_mb,
+                    &new_next_max_runtime_m,
+                    &rjob.job_id,
+                ],
+            )
+            .await?;
+        }
 
         // Re-add to ready_job only if the graph is still Running
         if matches!(rjob.jgraph_state, JgraphState::Running) {
@@ -142,7 +165,11 @@ pub async fn return_failed_job(
                 ]).await?;
         }
 
-        metrics::counter!("jobs_retried_total").increment(1);
+        if worker_fault {
+            metrics::counter!("jobs_requeued_after_worker_fault_total").increment(1);
+        } else {
+            metrics::counter!("jobs_retried_total").increment(1);
+        }
 
         super::settle_jgraph_state(db, rjob.jgraph_id, &now).await?;
 
@@ -150,7 +177,7 @@ pub async fn return_failed_job(
         return Ok(());
     }
 
-    // No more retries, fail the job
+    // No more retries (or reaps, for a worker fault), fail the job
     db.execute_cached(
         "UPDATE job
             SET state = $1,
@@ -207,5 +234,6 @@ pub fn failure_reason_as_metric_label(reason: &api::object::FailureReason) -> &'
         FailureReason::Signal(_) => "signal",
         FailureReason::NonEmptyStderr => "non_empty_stderr",
         FailureReason::Canceled => "canceled",
+        FailureReason::WorkerFault(_) => "worker_fault",
     }
 }

@@ -179,6 +179,7 @@ impl FailedJobRow {
                 FailureReason::NonEmptyStderr => "Non-empty stderr".to_string(),
                 FailureReason::NonZeroExitCode(code) => format!("Non-zero exit: {}", code),
                 FailureReason::Signal(signal) => format!("Signal: {}", signal),
+                FailureReason::WorkerFault(s) => format!("Worker fault: {s}"),
             }
         } else {
             String::new()
@@ -359,6 +360,7 @@ impl JobAttemptDetailView {
                 FailureReason::NonEmptyStderr => "Non-empty stder".to_string(),
                 FailureReason::NonZeroExitCode(code) => format!("Non-zero exit code ({code})"),
                 FailureReason::Signal(signal) => format!("Signal received ({signal})"),
+                FailureReason::WorkerFault(msg) => format!("Worker couldn't run it: {msg}"),
             }
         } else {
             "Failed (no reason)".to_string()

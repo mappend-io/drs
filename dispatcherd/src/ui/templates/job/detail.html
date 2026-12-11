@@ -129,6 +129,8 @@
                   {% match failure_reason %}
                   {% when api::object::FailureReason::Canceled %}
                   <p class="text-sm text-gray-500">Canceled <a href="#attempt-{{ attempt.attempt_id }}" class="font-medium text-gray-900">attempt {{ loop.index }}</a> after {{ attempt.duration_ms() | human_duration_ms }}</p>
+                  {% when api::object::FailureReason::WorkerFault(_) %}
+                  <p class="text-sm text-gray-500">The worker couldn't run <a href="#attempt-{{ attempt.attempt_id }}" class="font-medium text-gray-900">attempt {{ loop.index }}</a></p>
                   {% else %}
                   <p class="text-sm text-gray-500">Failed <a href="#attempt-{{ attempt.attempt_id }}" class="font-medium text-gray-900">attempt {{ loop.index }}</a> after {{ attempt.duration_ms() | human_duration_ms }}</p>
                   {% endmatch %}

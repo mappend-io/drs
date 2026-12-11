@@ -132,6 +132,9 @@ pub enum FailureReason {
     Signal(i32),
     NonEmptyStderr,
     Canceled,
+    /// The worker couldn't run the job: its image couldn't be pulled, or its container couldn't
+    /// be started. The job's code never ran, so this uses one of the job's reaps, not a retry.
+    WorkerFault(String),
 }
 
 #[derive(Clone, Debug, Deserialize, Serialize)]

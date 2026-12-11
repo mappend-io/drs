@@ -24,6 +24,32 @@ pub struct ParsedExecution {
     pub io_wbytes: Option<u64>,
     pub exit_code: Option<i32>,
     pub termination_signal: Option<i32>,
+    /// Whether the wrapper script printed its stats, which it does after the job's command
+    /// whatever that exits with. Without them, the container was killed or never started.
+    pub wrapper_finished: bool,
+}
+
+/// Podman's own error from its stderr: its `Error: ...` line, or else its last line.
+pub fn podman_error(stderr: &str) -> String {
+    let mut lines = stderr.lines().map(str::trim).filter(|l| !l.is_empty());
+    let last = lines.clone().next_back().unwrap_or("no output from podman");
+    lines
+        .find(|l| l.starts_with("Error:"))
+        .unwrap_or(last)
+        .to_string()
+}
+
+/// Whether a failed pull means the image doesn't exist (or its reference is malformed), which is
+/// the job's problem, rather than something wrong with this worker, such as registry login,
+/// network or disk.
+pub fn is_missing_image(error: &str) -> bool {
+    [
+        "manifest unknown",
+        "name unknown",
+        "invalid reference format",
+    ]
+    .iter()
+    .any(|pattern| error.contains(pattern))
 }
 
 pub fn parse_execution_output(raw_stderr: &str, status: ExitStatus) -> ParsedExecution {
@@ -34,6 +60,7 @@ pub fn parse_execution_output(raw_stderr: &str, status: ExitStatus) -> ParsedExe
     };
 
     if let Some(stats_idx) = raw_stderr.rfind("---STATS---") {
+        parsed.wrapper_finished = true;
         parsed.clean_stderr = raw_stderr[..stats_idx].trim_end().to_string();
         let stats_block = &raw_stderr[stats_idx..];
 
@@ -135,11 +162,21 @@ impl Executor for PodmanExecutor {
         // We pass "_" as $0, so the user's command correctly maps to "$@"
         podman_args.push("_".to_string());
 
-        let user_command_args =
-            shlex::split(&job.bin).with_context(|| format!("Could not split args: {}", job.bin))?;
-
+        // A bad command is the job's problem, so it's an ordinary failure rather than an error
+        let job_failure = |message: String| ExecutionResult {
+            outcome: api::input::JobReturnOutcome::Failure(api::object::FailureReason::Unknown(
+                message,
+            )),
+            stdout: String::new(),
+            stderr: String::new(),
+            max_mem_bytes_used: 0,
+            runtime_ms: 0,
+        };
+        let Some(user_command_args) = shlex::split(&job.bin) else {
+            return Ok(job_failure(format!("Could not split args: {}", job.bin)));
+        };
         if user_command_args.is_empty() {
-            bail!("Job command cannot be empty");
+            return Ok(job_failure("Job command cannot be empty".into()));
         }
 
         // Chain it all together
@@ -201,6 +238,12 @@ impl Executor for PodmanExecutor {
         // Evaluate outcome based on exit code or signal
         let outcome = if output.status.success() {
             api::input::JobReturnOutcome::Success
+        } else if parsed_stats.exit_code == Some(125) && !parsed_stats.wrapper_finished {
+            // 125 is podman's own error, and without the wrapper's stats the job never ran
+            api::input::JobReturnOutcome::Failure(api::object::FailureReason::WorkerFault(format!(
+                "Podman couldn't start the container: {}",
+                podman_error(&parsed_stats.clean_stderr)
+            )))
         } else if parsed_stats.exit_code == Some(137) || parsed_stats.termination_signal == Some(9)
         {
             // 137 is the standard exit code when a container is SIGKILL'd (often by OOM killer)
@@ -245,7 +288,46 @@ impl PodmanExecutor {
         if res.status.success() {
             Ok(())
         } else {
-            bail!("Could not pull image: {}", image)
+            bail!(
+                "Could not pull image {image}: {}",
+                podman_error(&String::from_utf8_lossy(&res.stderr))
+            )
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    // Messages as podman 6 prints them
+    const MISSING_DIGEST: &str = "Trying to pull docker.io/library/alpine@sha256:0000...\nError: unable to copy from source docker://alpine@sha256:0000: initializing source docker://alpine@sha256:0000: reading manifest sha256:0000 in docker.io/library/alpine: manifest unknown\n";
+    const MISSING_TAG: &str = "Trying to pull docker.io/library/alpine:no-such-tag...\nError: unable to copy from source docker://alpine:no-such-tag: initializing source docker://alpine:no-such-tag: reading manifest no-such-tag in docker.io/library/alpine: manifest unknown\n";
+    const BAD_REFERENCE: &str =
+        "Error: parsing reference \"bad reference!\": invalid reference format\n";
+    const NO_REGISTRY: &str = "Trying to pull localhost:1/nothing:1...\nError: unable to copy from source docker://localhost:1/nothing:1: initializing source docker://localhost:1/nothing:1: fetching manifest 1 in localhost:1/nothing: pinging container registry localhost:1: Get \"https://localhost:1/v2/\": dial tcp [::1]:1: connect: connection refused\n";
+
+    #[test]
+    fn podman_error_picks_the_error_line() {
+        assert!(podman_error(MISSING_TAG).starts_with("Error: unable to copy"));
+        assert_eq!(podman_error("one\n\ntwo\n"), "two");
+        assert_eq!(podman_error(""), "no output from podman");
+    }
+
+    #[test]
+    fn missing_images_are_the_jobs_problem() {
+        for stderr in [MISSING_DIGEST, MISSING_TAG, BAD_REFERENCE] {
+            assert!(is_missing_image(&podman_error(stderr)), "{stderr}");
+        }
+        assert!(!is_missing_image(&podman_error(NO_REGISTRY)));
+    }
+
+    #[test]
+    fn stats_block_means_the_wrapper_finished() {
+        let status = ExitStatus::from_raw(1 << 8);
+        let ran = parse_execution_output("oops\n---STATS---\nMEM_PEAK=10\n", status);
+        assert!(ran.wrapper_finished);
+        assert_eq!(ran.clean_stderr, "oops");
+        assert!(!parse_execution_output("Error: no such thing\n", status).wrapper_finished);
     }
 }

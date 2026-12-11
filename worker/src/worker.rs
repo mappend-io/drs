@@ -1,5 +1,6 @@
 use crate::config::Config;
 use crate::executor::{self, Executor, PodmanExecutor};
+use crate::health::{self, Health};
 use crate::resource::{ResourceLease, ResourcePool};
 use crate::running_jobs::{JobRegistration, RunningJobs};
 use anyhow::{Context, Result, bail};
@@ -15,8 +16,24 @@ use std::time::Duration;
 use tokio::io::{AsyncReadExt, BufReader};
 use tokio::time::{sleep, timeout};
 use tokio_util::{sync::CancellationToken, task::TaskTracker};
-use tracing::{debug, info, trace, warn};
+use tracing::{debug, error, info, trace, warn};
 use uuid::Uuid;
+
+/// Why `Worker::run` returned.
+#[derive(Debug, PartialEq, Eq)]
+pub enum Stopped {
+    /// It was asked to, by a signal or a spot interruption notice.
+    Shutdown,
+    /// It had too many worker faults in a row, so it stopped taking work and waited for its
+    /// running jobs to finish.
+    CannotRunJobs,
+}
+
+enum AfterFailures {
+    TakeWork,
+    Wait,
+    Stop,
+}
 
 #[derive(Clone)]
 pub struct Worker {
@@ -30,6 +47,7 @@ pub struct Worker {
     job_completed_notify: Arc<tokio::sync::Notify>,
     image_pulls: Arc<Mutex<HashMap<String, Arc<tokio::sync::Mutex<bool>>>>>,
     running_jobs: RunningJobs,
+    health: Arc<Health>,
 }
 
 impl Worker {
@@ -57,6 +75,7 @@ impl Worker {
             job_completed_notify: Arc::new(tokio::sync::Notify::new()),
             image_pulls: Arc::new(Mutex::new(HashMap::new())),
             running_jobs: RunningJobs::new(),
+            health: Arc::new(Health::default()),
         })
     }
 
@@ -105,7 +124,8 @@ impl Worker {
     // counts/metrics. An RPC could use that to collect data for all workers, or
     // show a live view of it in a cli, etc.
 
-    pub async fn run(&self) -> Result<()> {
+    pub async fn run(&self) -> Result<Stopped> {
+        let mut stopped = Stopped::Shutdown;
         let mut poll_interval = self.config.initial_poll_interval;
         let tasks = TaskTracker::new();
         let shutdown_timeout = std::time::Duration::from_secs(60);
@@ -195,6 +215,12 @@ impl Worker {
                 _ = shutdown_token.cancelled() => { break; }
                 _ = sleep(poll_interval) => {}
                 _ = self.job_completed_notify.notified() => poll_interval = self.config.initial_poll_interval
+            }
+
+            match self.after_failures(&mut stopped) {
+                AfterFailures::TakeWork => {}
+                AfterFailures::Wait => continue,
+                AfterFailures::Stop => break,
             }
 
             // Cooldown periodically stops taking work so memory frees up to let large jobs through
@@ -300,7 +326,76 @@ impl Worker {
 
         info!("Service stopped.");
 
-        Ok(())
+        Ok(stopped)
+    }
+
+    /// Whether recent failures should keep this worker from taking work. After a failed job it
+    /// pauses. After enough worker faults in a row it takes no more work, and once its running
+    /// jobs have finished it stops, so the machine can be replaced.
+    fn after_failures(&self, stopped: &mut Stopped) -> AfterFailures {
+        if self.health.cannot_run_jobs() {
+            if *stopped != Stopped::CannotRunJobs {
+                *stopped = Stopped::CannotRunJobs;
+                error!(
+                    "{} worker faults in a row, so this worker can't run jobs. Taking no more \
+                     work, and stopping once its {} running jobs finish.",
+                    self.health.worker_faults_in_a_row(),
+                    self.running_jobs.count()
+                );
+            }
+            if self.running_jobs.count() == 0 {
+                return AfterFailures::Stop;
+            }
+            return AfterFailures::Wait;
+        }
+        if self.health.paused() {
+            return AfterFailures::Wait;
+        }
+        AfterFailures::TakeWork
+    }
+
+    /// Notes how a job went, pausing before taking more work after a failure.
+    fn note_outcome(&self, outcome: &api::input::JobReturnOutcome) {
+        use api::input::JobReturnOutcome;
+        let outcome = match outcome {
+            JobReturnOutcome::Success => health::Outcome::Success,
+            JobReturnOutcome::Failure(api::object::FailureReason::WorkerFault(_)) => {
+                health::Outcome::WorkerFault
+            }
+            JobReturnOutcome::Failure(_) => health::Outcome::JobFailure,
+        };
+        if let Some(pause) = self.health.record(outcome) {
+            if self.health.cannot_run_jobs() {
+                // The run loop says it's stopping instead
+            } else if outcome == health::Outcome::WorkerFault {
+                warn!(
+                    "Worker fault ({} in a row), pausing {pause:?} before taking more work",
+                    self.health.worker_faults_in_a_row()
+                );
+            } else {
+                info!("Job failed, pausing {pause:?} before taking more work");
+            }
+        }
+    }
+
+    /// Returns a job that failed before its code ran.
+    async fn fail_before_running(
+        &self,
+        job_id: Uuid,
+        started_at: chrono::DateTime<Utc>,
+        reason: api::object::FailureReason,
+    ) -> Result<()> {
+        let metadata = api::input::JobReturn {
+            id: job_id,
+            outcome: api::input::JobReturnOutcome::Failure(reason),
+            started_at,
+            completed_at: Utc::now(),
+            actual_memory_b: 0,
+            actual_runtime_ms: 0,
+        };
+        self.note_outcome(&metadata.outcome);
+        self.return_job(job_id, metadata, String::new(), String::new(), None)
+            .await
     }
 
     // Try to take a job within the limits of a given resource snapshot
@@ -416,24 +511,15 @@ impl Worker {
             let mut pulled = image_pull_state.lock().await;
             if !*pulled {
                 if let Err(e) = PodmanExecutor::pull_image(&job.image).await {
-                    let metadata = api::input::JobReturn {
-                        id: job.id,
-                        outcome: api::input::JobReturnOutcome::Failure(
-                            api::object::FailureReason::Unknown(format!(
-                                "Could not pull image {}: {:#}",
-                                job.image, e
-                            )),
-                        ),
-                        started_at,
-                        completed_at: Utc::now(),
-                        actual_memory_b: 0,
-                        actual_runtime_ms: 0,
+                    let error = format!("{e:#}");
+                    // An image that doesn't exist fails on every worker, so it's the job's
+                    // failure. Anything else (registry login, network, disk) is this worker's.
+                    let reason = if executor::podman::is_missing_image(&error) {
+                        api::object::FailureReason::Unknown(error)
+                    } else {
+                        api::object::FailureReason::WorkerFault(error)
                     };
-
-                    self.return_job(job.id, metadata, String::new(), String::new(), None)
-                        .await?;
-
-                    return Ok(());
+                    return self.fail_before_running(job.id, started_at, reason).await;
                 }
                 *pulled = true;
             }
@@ -441,7 +527,15 @@ impl Worker {
 
         use tempfile::tempdir_in;
         // TODO: Take from config
-        let work_dir = tempdir_in("/dev/shm")?;
+        let work_dir = match tempdir_in("/dev/shm") {
+            Ok(dir) => dir,
+            Err(e) => {
+                let reason = api::object::FailureReason::WorkerFault(format!(
+                    "Could not create the job's work directory: {e:#}"
+                ));
+                return self.fail_before_running(job.id, started_at, reason).await;
+            }
+        };
 
         // - BTW: Don't waste time making temp folder/files for non-split job
         // - Let user specify temp dir. We'll make a 0700 dir within it for
@@ -464,10 +558,10 @@ impl Worker {
             .run(&job, work_dir.path(), cancel_for_run)
             .await
             .unwrap_or_else(|err| executor::ExecutionResult {
+                // Problems with the job itself come back as failures, so this is the worker's
                 outcome: api::input::JobReturnOutcome::Failure(
-                    api::object::FailureReason::Unknown(format!(
-                        "Executor failed to run job: {:#}",
-                        err
+                    api::object::FailureReason::WorkerFault(format!(
+                        "Executor failed to run job: {err:#}"
                     )),
                 ),
                 stdout: String::new(),
@@ -507,6 +601,7 @@ impl Worker {
             return Ok(());
         }
 
+        self.note_outcome(&metadata.outcome);
         self.return_job(job.id, metadata, res.stdout, res.stderr, split_jgraph)
             .await?;
 
